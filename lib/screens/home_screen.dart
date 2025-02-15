@@ -1,0 +1,258 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:url_launcher/url_launcher_string.dart';
+import '../controllers/home_controller.dart';
+import '../widgets/Animation logo.dart';
+import '../widgets/hex_color.dart';
+
+class HomeScreen extends StatelessWidget {
+  final HomeController controller = Get.put(HomeController());
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isTablet = screenWidth > 600;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(""),
+        backgroundColor: controller.adminData.value != null &&
+            controller.adminData.value?.backgroundColor != null &&
+            controller.adminData.value!.backgroundColor.isNotEmpty
+            ? HexColor(controller.adminData.value!.backgroundColor)
+            : Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: () async {
+              try {
+                await controller.refreshData();
+              } catch (e) {
+                print("Error during refresh: $e");
+              }
+            },
+          ),
+        ],
+      ),
+      body: Obx(() {
+        if (controller.isLoading.value) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final admin = controller.adminData.value;
+        if (admin == null) {
+          return const Center(child: Text("No data available"));
+        }
+
+        return SizedBox(
+          width: double.infinity,
+          height: MediaQuery.of(context).size.height,
+          child: Stack(
+            children: [
+              /// ✅ الخلفية تغطي الشاشة بالكامل
+              Positioned.fill(
+                child: Container(
+                  width: double.infinity,
+                  height: MediaQuery.of(context).size.height,
+                  child: loadImageWidget(
+                    controller.backgroundPath.value,
+                    "https://api.menu.sy/storage${admin.backgroundImageHomePage}",
+                  ),
+                ),
+              ),
+
+              /// ✅ المحتوى فوق الخلفية
+              SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      /// ✅ صورة الغلاف (cover)
+                      Container(
+                        height: isTablet ? 300 : 200,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: admin.backgroundColor.isNotEmpty
+                              ? HexColor(admin.backgroundColor)
+                              : Colors.grey,
+                        ),
+                        child: loadImageWidget(
+                          controller.coverPath.value,
+                          "https://api.menu.sy/storage${admin.cover}",
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      /// ✅ أيقونات التواصل الاجتماعي
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.start,
+                        children: [
+                          if (admin.facebookUrl.isNotEmpty)
+                            _buildSocialIcon(
+                              FontAwesomeIcons.facebook,
+                              admin.facebookUrl,
+                              admin,
+                              isTablet: isTablet,
+                            ),
+                          SizedBox(width: isTablet ? 20 : 10),
+                          if (admin.instagramUrl.isNotEmpty)
+                            _buildSocialIcon(
+                              FontAwesomeIcons.instagram,
+                              admin.instagramUrl,
+                              admin,
+                              isTablet: isTablet,
+                            ),
+                          SizedBox(width: isTablet ? 20 : 10),
+                          if (admin.whatsappPhone.isNotEmpty)
+                            _buildSocialIcon(
+                              FontAwesomeIcons.whatsapp,
+                              "https://wa.me/${admin.whatsappPhone}",
+                              admin,
+                              isTablet: isTablet,
+                            ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 40),
+
+                      /// ✅ رسالة الترحيب فوق اللوغو
+                      if (admin.messageInHomePage != null &&
+                          admin.messageInHomePage!.isNotEmpty)
+                        Text(
+                          admin.messageInHomePage!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: isTablet ? 24 : 18,
+                            color: admin.color.isNotEmpty
+                                ? HexColor(admin.color)
+                                : Colors.black,
+                            fontFamily: controller.fontName.value.isNotEmpty
+                                ? controller.fontName.value
+                                : 'Satisfy',
+                          ),
+                        ),
+                      const SizedBox(height: 40),
+
+                      /// ✅ صورة اللوغو مع الحركة
+                      AnimatedLogo(
+                        localPath: controller.logoPath.value,
+                        networkUrl: "https://api.menu.sy/storage${admin.logo}",
+                        isTablet: isTablet,
+                        isCircle: admin.logoShape == "circle", // ✅ تحديد شكل اللوغو بناءً على بيانات السيرفر
+                      ),
+
+
+                      const SizedBox(height: 20),
+
+                      /// ✅ رسالة الترحيب
+                      if (admin.welcome.isNotEmpty)
+                        Text(
+                          admin.welcome,
+                          style: TextStyle(
+                            fontSize: isTablet ? 24 : 18,
+                            color: admin.color.isNotEmpty
+                                ? HexColor(admin.color)
+                                : Colors.black,
+                            fontFamily: controller.fontName.value.isNotEmpty
+                                ? controller.fontName.value
+                                : 'Satisfy',
+                          ),
+                        ),
+
+                      const SizedBox(height: 20),
+
+                      /// ✅ زر "NEXT"
+                      ElevatedButton(
+                        onPressed: () {
+                          Get.toNamed('/admin-categories');
+                        },
+                        style: ElevatedButton.styleFrom(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isTablet ? 80 : 50,
+                            vertical: isTablet ? 20 : 15,
+                          ),
+                          backgroundColor: admin.color.isNotEmpty
+                              ? HexColor(admin.color)
+                              : Colors.black,
+                          textStyle: TextStyle(
+                            fontSize: isTablet ? 20 : 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        child: Text(
+                          "NEXT",
+                          style: TextStyle(
+                            fontSize: isTablet ? 20 : 16,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: controller.fontName.value.isNotEmpty
+                                ? controller.fontName.value
+                                : 'Roboto',
+                            color: admin.color.isNotEmpty
+                                ? HexColor(admin.backgroundColor)
+                                : Colors.black,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
+    );
+  }
+
+  /// ✅ وظيفة تحميل الصورة محليًا أو من الإنترنت
+  Widget loadImageWidget(String localPath, String networkUrl) {
+    if (localPath.isNotEmpty && File(localPath).existsSync()) {
+      return Image.file(
+        File(localPath),
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return const Icon(Icons.error, color: Colors.red);
+        },
+      );
+    } else {
+      return Image.network(
+        networkUrl,
+        fit: BoxFit.cover,
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          return const Center(child: CircularProgressIndicator());
+        },
+        errorBuilder: (context, error, stackTrace) {
+          return const Icon(Icons.error, color: Colors.red);
+        },
+      );
+    }
+  }
+
+  /// ✅ وظيفة بناء الأيقونات الاجتماعية
+  Widget _buildSocialIcon(IconData icon, String url, admin, {bool isTablet = false}) {
+    final iconSize = isTablet ? 36.0 : 24.0;
+
+    return IconButton(
+      icon: FaIcon(
+        icon,
+        size: iconSize,
+      ),
+      color: admin.color.isNotEmpty ? HexColor(admin.color) : Colors.black,
+      onPressed: () async {
+        final formattedUrl = url.startsWith('http') ? url : 'https://$url';
+        try {
+          if (await canLaunchUrlString(formattedUrl)) {
+            await launchUrlString(formattedUrl, mode: LaunchMode.externalApplication);
+          }
+        } catch (e) {
+          print('Error launching URL: $e');
+        }
+      },
+    );
+  }
+}
