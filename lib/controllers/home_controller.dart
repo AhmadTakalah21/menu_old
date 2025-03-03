@@ -15,7 +15,9 @@ class HomeController extends GetxController {
   var isLoading = true.obs;
   var isOfflineMode = false.obs;
 
+  var logoHomePagePath = ''.obs; // تأكد من أن هذا متغير من نوع Rx<String>
   var logoPath = ''.obs;
+
   var coverPath = ''.obs;
   var backgroundPath = ''.obs;
   var backgroundImageCategoryPath = ''.obs;
@@ -102,22 +104,42 @@ class HomeController extends GetxController {
         adminData.value = adminDataResult;
         final directory = await getApplicationDocumentsDirectory();
 
-        // ✅ تحميل الشعار والغلاف من جديد
-        if (adminDataResult.logo.isNotEmpty) {
-          final logoUrl = completeUrl(adminDataResult.logo);
-          logoPath.value = await downloadAndSaveImage(logoUrl, '${directory.path}/logo.png') ?? '';
-        }
+        // ✅ تحميل الشعار والغلاف
+        // ✅ تحميل الشعار العام
+        logoPath.value = adminDataResult.logo.isNotEmpty
+            ? await downloadAndSaveImage(completeUrl(adminDataResult.logo), '${directory.path}/logo.png') ?? ''
+            : '';
 
-        if (adminDataResult.cover.isNotEmpty) {
-          final coverUrl = completeUrl(adminDataResult.cover);
-          coverPath.value = await downloadAndSaveImage(coverUrl, '${directory.path}/cover.png') ?? '';
-        }
 
-        // ✅ تحميل الخلفيات وإجبار تحديثها
-        await _downloadBackgroundImage(adminDataResult.backgroundImageHomePage, 'background_home', backgroundPath);
-        await _downloadBackgroundImage(adminDataResult.backgroundImageCategory, 'background_category', backgroundImageCategoryPath);
-        await _downloadBackgroundImage(adminDataResult.backgroundImageSub, 'background_sub', backgroundImageSubPath);
-        await _downloadBackgroundImage(adminDataResult.backgroundImageItem, 'background_item', backgroundImageItemPath);
+        // ✅ تحميل الشعار للصفحة الرئيسية
+        String logoHomePagePath = adminDataResult.logoHomePage.isNotEmpty
+            ? await downloadAndSaveImage(completeUrl(adminDataResult.logoHomePage), '${directory.path}/logo_home_page.png') ?? ''
+            : '';
+        this.logoHomePagePath.value = logoHomePagePath.isNotEmpty ? logoHomePagePath : this.logoHomePagePath.value;
+
+
+        coverPath.value = adminDataResult.cover.isNotEmpty
+            ? await downloadAndSaveImage(completeUrl(adminDataResult.cover), '${directory.path}/cover.png') ?? ''
+            : '';
+
+        // ✅ تحميل الخلفيات فقط إذا كانت متاحة
+        backgroundPath.value = (adminDataResult.backgroundImageHomePage?.isNotEmpty ?? false)
+            ? await _downloadBackgroundImage(adminDataResult.backgroundImageHomePage, 'background_home') ?? ''
+            : '';
+
+        backgroundImageCategoryPath.value = (adminDataResult.backgroundImageCategory?.isNotEmpty ?? false)
+            ? await _downloadBackgroundImage(adminDataResult.backgroundImageCategory, 'background_category') ?? ''
+            : '';
+
+        backgroundImageSubPath.value = (adminDataResult.backgroundImageSub?.isNotEmpty ?? false)
+            ? await _downloadBackgroundImage(adminDataResult.backgroundImageSub, 'background_sub') ?? ''
+            : '';
+
+        backgroundImageItemPath.value = (adminDataResult.backgroundImageItem?.isNotEmpty ?? false)
+            ? await _downloadBackgroundImage(adminDataResult.backgroundImageItem, 'background_item') ?? ''
+            : '';
+
+
 
         // ✅ حفظ البيانات الجديدة محليًا
         await saveLocalAdminData(adminDataResult);
@@ -137,6 +159,7 @@ class HomeController extends GetxController {
 
 
 
+
   String _getImageExtension(String url) {
     final uri = Uri.parse(url);
     final segments = uri.pathSegments;
@@ -151,15 +174,18 @@ class HomeController extends GetxController {
 
 
 
-  Future<void> _downloadBackgroundImage(String? url, String fileName, RxString pathVariable) async {
-    if (url != null && url.isNotEmpty) {
-      final fullUrl = completeUrl(url);
-      final extension = _getImageExtension(fullUrl);
-      final directory = await getApplicationDocumentsDirectory();
-      final filePath = '${directory.path}/$fileName$extension';
-      pathVariable.value = await downloadAndSaveImage(fullUrl, filePath) ?? '';
-    }
+  Future<String?> _downloadBackgroundImage(String? url, String fileName) async {
+    if (url == null || url.isEmpty) return null;
+
+    final fullUrl = completeUrl(url);
+    final extension = _getImageExtension(fullUrl);
+    final directory = await getApplicationDocumentsDirectory();
+    final filePath = '${directory.path}/$fileName$extension';
+
+    final downloadedPath = await downloadAndSaveImage(fullUrl, filePath);
+    return downloadedPath;
   }
+
   Future<void> saveImagePathToCache(String key, String path) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(key, path);
@@ -178,17 +204,18 @@ class HomeController extends GetxController {
 
       for (var file in files) {
         if (file is File) {
-          await file.delete(); // 🔥 حذف جميع الصور
+          await file.delete();
         }
       }
 
       print("🗑️ جميع البيانات والصور المخزنة مؤقتًا تم حذفها بالكامل.");
 
       final prefs = await SharedPreferences.getInstance();
-      await prefs.clear(); // 🔥 حذف جميع البيانات المؤقتة من SharedPreferences
+      await prefs.clear();
 
-      // ✅ إعادة تعيين قيم الصور إلى فراغ
+      // ✅ إعادة تعيين قيم الخلفيات إلى فراغ
       logoPath.value = '';
+      logoHomePagePath.value = '';
       coverPath.value = '';
       backgroundPath.value = '';
       backgroundImageCategoryPath.value = '';
@@ -205,24 +232,30 @@ class HomeController extends GetxController {
 
 
 
+
   String completeUrl(String url) {
     return url.startsWith('http') ? url : 'https://api.menu.sy/storage$url';
   }
 
   Future<String?> downloadAndSaveImage(String url, String filePath) async {
     try {
+      if (url.isEmpty || url == "https://api.menu.sy/storage") {
+        print("🚫 Invalid URL, skipping download.");
+        return null; // ✅ إذا كان الرابط فارغًا، لا تحفظ أي شيء
+      }
+
       final file = File(filePath);
 
       // ✅ حذف الصورة القديمة قبل تحميل الجديدة
       if (file.existsSync()) {
-        await file.delete(); // 🔥 حذف الصورة القديمة قبل تنزيل الجديدة
+        await file.delete();
         print("🗑️ Deleted old image: $filePath");
       }
 
       final response = await http.get(Uri.parse(url));
       if (response.statusCode == 200) {
         await file.writeAsBytes(response.bodyBytes);
-        print("✅ New image saved at: $filePath");
+        print("✅ Image saved at: $filePath");
         return filePath;
       } else {
         print("❗ Failed to download image: Status Code ${response.statusCode}");
@@ -238,6 +271,7 @@ class HomeController extends GetxController {
 
 
 
+
   Future<void> loadLocalAdminData() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -248,29 +282,46 @@ class HomeController extends GetxController {
         adminData.value = localData;
         final directory = await getApplicationDocumentsDirectory();
 
-        // ✅ تحميل الصور المحلية للخلفيات إذا كانت متوفرة
-        final logoFile = File('${directory.path}/logo.png');
-        final coverFile = File('${directory.path}/cover.png');
-        final backgroundFile = File('${directory.path}/background_home.jpg');
-        final backgroundCategoryFile = File('${directory.path}/background_category.jpg');
-        final backgroundSubFile = File('${directory.path}/background_sub.jpg');
-        final backgroundItemFile = File('${directory.path}/background_item.jpg');
+        // ✅ تحميل الصور أو حذفها إذا لم تكن متاحة
+        logoPath.value = File('${directory.path}/logo.png').existsSync() && localData.logo.isNotEmpty
+            ? '${directory.path}/logo.png' : '';
 
-        logoPath.value = logoFile.existsSync() ? logoFile.path : '';
-        coverPath.value = coverFile.existsSync() ? coverFile.path : '';
-        backgroundPath.value = backgroundFile.existsSync() ? backgroundFile.path : '';
-        backgroundImageCategoryPath.value = backgroundCategoryFile.existsSync() ? backgroundCategoryFile.path : '';
-        backgroundImageSubPath.value = backgroundSubFile.existsSync() ? backgroundSubFile.path : '';
-        backgroundImageItemPath.value = backgroundItemFile.existsSync() ? backgroundItemFile.path : '';
+        logoHomePagePath.value = File('${directory.path}/logo_home_page.png').existsSync() && localData.logoHomePage.isNotEmpty
+            ? '${directory.path}/logo_home_page.png' : '';
+
+        coverPath.value = File('${directory.path}/cover.png').existsSync() && localData.cover.isNotEmpty
+            ? '${directory.path}/cover.png' : '';
+
+        backgroundPath.value = File('${directory.path}/background_home.jpg').existsSync() && (localData.backgroundImageHomePage?.isNotEmpty ?? false)
+            ? '${directory.path}/background_home.jpg'
+            : '';
+
+        backgroundImageCategoryPath.value = File('${directory.path}/background_category.jpg').existsSync() && (localData.backgroundImageCategory?.isNotEmpty ?? false)
+            ? '${directory.path}/background_category.jpg'
+            : '';
+
+        backgroundImageSubPath.value = File('${directory.path}/background_sub.jpg').existsSync() && (localData.backgroundImageSub?.isNotEmpty ?? false)
+            ? '${directory.path}/background_sub.jpg'
+            : '';
+
+        backgroundImageItemPath.value = File('${directory.path}/background_item.jpg').existsSync() && (localData.backgroundImageItem?.isNotEmpty ?? false)
+            ? '${directory.path}/background_item.jpg'
+            : '';
+
 
         print("📂 Admin data and backgrounds loaded from local storage.");
       } else {
         print("❗ No admin data found in local storage.");
+
+        // ✅ إذا لم يكن هناك بيانات محلية، تأكد أن الخلفيات فارغة
+        await clearCachedData();
       }
     } catch (e) {
       print("❗ Error loading admin data: $e");
     }
   }
+
+
 
 
 

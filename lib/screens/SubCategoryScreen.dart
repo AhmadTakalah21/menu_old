@@ -183,27 +183,44 @@ class SubCategoryScreen extends StatelessWidget {
                         ? HexColor(admin!.color)
                         : Colors.amber.shade100,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(20), // ✅ حواف دائرية
+                      side: BorderSide(
+                        color: admin!.color.isNotEmpty ? HexColor(admin!.color) : Colors.white,
+                        width: 2, // ✅ إضافة إطار حول البطاقة
+                      ),
                     ),
                     elevation: 5,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(
-                          child: File(subCategory.localImagePath).existsSync() && subCategory.localImagePath.isNotEmpty
-                              ? Image.file(
-                            File(subCategory.localImagePath),
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return const Icon(Icons.error, color: Colors.red);
-                            },
-                          )
-                              : CachedImageWidget(
-                            imageUrl: "https://api.menu.sy/storage${subCategory.imageUrl}",
-                            localPath: subCategory.localImagePath,
-                            fit: BoxFit.cover,
-                            placeholder: const Center(child: CircularProgressIndicator()),
-                            errorWidget: const Icon(Icons.error, color: Colors.red),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: admin!.color.isNotEmpty ? HexColor(admin!.color) : Colors.white,
+                                width: 2, // ✅ إضافة إطار للصورة
+                              ),
+                              borderRadius: BorderRadius.circular(20), // ✅ جعل الصورة بحواف دائرية
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(20), // ✅ التأكد من أن الصورة نفسها دائرية
+                              child: File(subCategory.localImagePath).existsSync() &&
+                                  subCategory.localImagePath.isNotEmpty
+                                  ? Image.file(
+                                File(subCategory.localImagePath),
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return const Icon(Icons.error, color: Colors.red);
+                                },
+                              )
+                                  : CachedImageWidget(
+                                imageUrl: "https://api.menu.sy/storage${subCategory.imageUrl}",
+                                localPath: subCategory.localImagePath,
+                                fit: BoxFit.cover,
+                                placeholder: const Center(child: CircularProgressIndicator()),
+                                errorWidget: const Icon(Icons.error, color: Colors.red),
+                              ),
+                            ),
                           ),
                         ),
 
@@ -215,12 +232,12 @@ class SubCategoryScreen extends StatelessWidget {
                                 ? HexColor(admin!.color)
                                 : Colors.black,
                             borderRadius: const BorderRadius.only(
-                              bottomLeft: Radius.circular(10),
-                              bottomRight: Radius.circular(10),
+                              bottomLeft: Radius.circular(20), // ✅ جعل الحواف السفلية دائرية
+                              bottomRight: Radius.circular(20), // ✅ جعل الحواف السفلية دائرية
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color:admin!.color.isNotEmpty
+                                color: admin!.color.isNotEmpty
                                     ? HexColor(admin!.color)
                                     : Colors.black,
                                 blurRadius: 4,
@@ -239,7 +256,7 @@ class SubCategoryScreen extends StatelessWidget {
                               fontFamily: admin.font.isNotEmpty
                                   ? admin.font
                                   : 'Roboto',
-                              color: admin!.color.isNotEmpty
+                              color: admin!.backgroundColor.isNotEmpty
                                   ? HexColor(admin!.backgroundColor)
                                   : Colors.black,
                             ),
@@ -248,6 +265,7 @@ class SubCategoryScreen extends StatelessWidget {
                       ],
                     ),
                   ),
+
                 );
               },
             ),

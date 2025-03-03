@@ -103,7 +103,9 @@ class AdminCategoriesScreen extends StatelessWidget {
           ],
         ),
       ),
+
         body: Obx(() {
+
           if (controller.isLoading.value) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -118,45 +120,50 @@ class AdminCategoriesScreen extends StatelessWidget {
 
           return Stack(
             children: [
+
               // ✅ الخلفية الرئيسية للصفحة الثانية
-              Positioned.fill(
-                child: Container(
-                  width: double.infinity,
-                  height: double.infinity,
-                  child: homeController.backgroundImageCategoryPath.value.isNotEmpty &&
-                      File(homeController.backgroundImageCategoryPath.value).existsSync()
-                      ? Image.file(
-                    File(homeController.backgroundImageCategoryPath.value),
-                    width: double.infinity,
-                    height: double.infinity,
-                    fit: BoxFit.cover, // ✅ تغطية الشاشة بالكامل
-                  )
-                      : admin?.backgroundImageCategory != null &&
-                      admin!.backgroundImageCategory!.isNotEmpty
-                      ? Image.network(
-                    "https://api.menu.sy/storage${admin!.backgroundImageCategory}",
-                    width: double.infinity,
-                    height: double.infinity,
-                    fit: BoxFit.cover, // ✅ تغطية الشاشة بالكامل
-                    loadingBuilder: (context, child, loadingProgress) {
-                      if (loadingProgress == null) return child;
-                      return const Center(child: CircularProgressIndicator());
-                    },
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        width: double.infinity,
-                        height: double.infinity,
-                        color: HexColor(admin!.backgroundColor),
-                      );
-                    },
-                  )
-                      : Container(
-                    width: double.infinity,
-                    height: double.infinity,
-                    color: HexColor(admin!.backgroundColor),
+              Stack(
+                children: [
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: admin?.backgroundColor != null
+                            ? HexColor(admin!.backgroundColor)
+                            : Colors.white, // ✅ اللون الافتراضي للخلفية
+                      ),
+                      child: homeController.backgroundImageCategoryPath.value.isNotEmpty &&
+                          File(homeController.backgroundImageCategoryPath.value).existsSync()
+                          ? FittedBox(
+                        fit: BoxFit.cover,
+                        child: Image.file(
+                          File(homeController.backgroundImageCategoryPath.value),
+                        ),
+                      )
+                          : admin?.backgroundImageCategory != null &&
+                          admin!.backgroundImageCategory!.isNotEmpty
+                          ? FittedBox(
+                        fit: BoxFit.cover,
+                        child: Image.network(
+                          "https://api.menu.sy/storage${admin!.backgroundImageCategory}",
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress == null) return child;
+                            return const Center(child: CircularProgressIndicator());
+                          },
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              color: HexColor(admin!.backgroundColor),
+                            );
+                          },
+                        ),
+                      )
+                          : Container(), // ✅ إذا لم تكن هناك صورة، استخدم اللون الافتراضي فقط
+                    ),
                   ),
-                ),
+                  // 🔹 يمكن إضافة المحتوى فوق الخلفية هنا
+                ],
               ),
+
+
 
               SingleChildScrollView(
                 child: Padding(
@@ -165,6 +172,7 @@ class AdminCategoriesScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // ✅ صورة الغلاف (cover)
+                      const SizedBox(height: 10),
                       if (controller.coverImage.isNotEmpty)
                         GestureDetector(
                           onTap: () {
@@ -203,9 +211,11 @@ class AdminCategoriesScreen extends StatelessWidget {
                       const SizedBox(height: 20),
 
                       // ✅ Slider للإعلانات
-                      if (ads.isNotEmpty && ads.any((ad) => ad.localImagePath.isNotEmpty || ad.imageUrl.isNotEmpty))
+                      if (ads.isNotEmpty && ads.any((ad) => (ad.localImagePath.isNotEmpty && File(ad.localImagePath).existsSync()) || ad.imageUrl.isNotEmpty))
                         CarouselSlider(
-                          items: ads.map((ad) {
+                          items: ads.where((ad) =>
+                          (ad.localImagePath.isNotEmpty && File(ad.localImagePath).existsSync()) ||
+                              (ad.imageUrl.isNotEmpty)).map((ad) {
                             return GestureDetector(
                               onTap: () {
                                 final imagePath = ad.localImagePath.isNotEmpty &&
@@ -252,29 +262,26 @@ class AdminCategoriesScreen extends StatelessWidget {
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: isTablet ? 3 : 2,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
-                          childAspectRatio: isTablet ? 4 / 3 : 3 / 2,
+                          crossAxisCount: isTablet ? 3 : 2, // ✅ Adapts column count for tablets
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: isTablet ? 1 : 1, // ✅ Makes sure the card is square
                         ),
                         itemCount: adminCategories.length,
                         itemBuilder: (context, index) {
                           final category = adminCategories[index];
+
                           return GestureDetector(
                             onTap: () {
                               if (category.isSub == 1) {
                                 Get.toNamed(
                                   Routes.subCategory,
-                                  arguments: {
-                                    'masterId': category.id,
-                                  },
+                                  arguments: {'masterId': category.id},
                                 );
                               } else {
                                 Get.toNamed(
                                   Routes.items,
-                                  arguments: {
-                                    'masterId': category.id,
-                                  },
+                                  arguments: {'masterId': category.id},
                                 );
                               }
                             },
@@ -283,47 +290,58 @@ class AdminCategoriesScreen extends StatelessWidget {
                                   ? HexColor(admin!.color)
                                   : Colors.amber.shade100,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(20), // ✅ Softer corners
                               ),
-                              elevation: 5,
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  CachedImageWidget(
-                                    imageUrl: category.localImagePath.isNotEmpty
-                                        ? ''
-                                        : "https://api.menu.sy/storage${category.imageUrl}",
-                                    localPath: category.localImagePath,
-                                    height: isTablet
-                                        ? screenHeight * 0.1
-                                        : screenHeight * 0.08,
-                                    fit: BoxFit.cover,
-                                    placeholder: const Center(child: CircularProgressIndicator()),
-                                    errorWidget: const Icon(Icons.error, color: Colors.red),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    controller.selectedLanguage.value == 'EN'
-                                        ? category.nameEn
-                                        : category.nameAr,
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: isTablet ? 18 : 14,
-                                      fontWeight: FontWeight.bold,
-                                      fontFamily: controller.fontName.value.isNotEmpty
-                                          ? controller.fontName.value
-                                          : 'Roboto',
-                                      color: admin!.color.isNotEmpty
-                                          ? HexColor(admin!.backgroundColor)
-                                          : Colors.black,
+                              elevation: 6, // ✅ Enhanced shadow effect
+                              child: Padding(
+                                padding: const EdgeInsets.all(8.0), // ✅ Balanced spacing
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min, // ✅ Prevents taking unnecessary space
+                                  children: [
+                                    Expanded(
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(15), // ✅ Rounded corners
+                                        child: CachedImageWidget(
+                                          imageUrl: category.localImagePath.isNotEmpty
+                                              ? ''
+                                              : "https://api.menu.sy/storage${category.imageUrl}",
+                                          localPath: category.localImagePath,
+                                          width: double.infinity, // ✅ Fills available width
+                                          fit: BoxFit.cover, // ✅ Ensures proper image fit
+                                          placeholder: const Center(child: CircularProgressIndicator()),
+                                          errorWidget: const Icon(Icons.error, color: Colors.red),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 8), // ✅ Adds space between image and text
+                                    Text(
+                                      controller.selectedLanguage.value == 'EN'
+                                          ? category.nameEn
+                                          : category.nameAr,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2, // ✅ Prevents overflow in case of long text
+                                      overflow: TextOverflow.ellipsis, // ✅ Adds "..." for long text
+                                      style: TextStyle(
+                                        fontSize: isTablet ? 18 : 16,
+                                        fontWeight: FontWeight.bold,
+                                        fontFamily: controller.fontName.value.isNotEmpty
+                                            ? controller.fontName.value
+                                            : 'Roboto',
+                                        color: admin!.color.isNotEmpty
+                                            ? HexColor(admin!.backgroundColor)
+                                            : Colors.black,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           );
                         },
                       ),
+
+
+
                     ],
                   ),
                 ),

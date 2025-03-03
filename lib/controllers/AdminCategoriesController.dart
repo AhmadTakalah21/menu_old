@@ -30,7 +30,7 @@ class AdminCategoriesController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    const adminId = 118;
+    const adminId = 137;
     loadLocalData(); // تحميل البيانات المخزنة محليًا عند بدء التطبيق
     fetchAllData(adminId); // جلب البيانات من السيرفر
   }
@@ -38,7 +38,7 @@ class AdminCategoriesController extends GetxController {
   // تحديث اللغة
   void updateLanguage(String language) {
     selectedLanguage.value = language;
-    const adminId = 118; // معرف المدير
+    const adminId = 137; // معرف المدير
     fetchAllData(adminId);
   }
 
@@ -47,26 +47,30 @@ class AdminCategoriesController extends GetxController {
     try {
       isLoading(true);
 
-      // التحقق من الاتصال بالإنترنت
       bool isConnected = await homeController.isConnectedToInternet();
       if (isConnected) {
-        // await fetchAdminData();
-        await homeController.fetchAdminData(); // ✅ تأكد من تحميل بيانات المطعم (بما في ذلك الغلاف)
+        await homeController.fetchAdminData();
         await fetchAdminCategories(adminId);
         await fetchAdvertisements(adminId);
-
         print("All data fetched successfully.");
       } else {
-        print("No internet connection. Loading local data.");
-        loadLocalData(); // تحميل البيانات المحلية
+        print("📴 No internet connection. Loading local data.");
+        loadLocalData();
+
+        // ✅ إذا لم يكن هناك إعلانات محلية، احذف الكاش
+        if (advertisements.isEmpty) {
+          print("🗑️ Clearing old advertisements cache in offline mode.");
+          await saveLocalAdvertisements([]);
+        }
       }
     } catch (error) {
-      print("Error fetching all data: $error");
-      loadLocalData(); // تحميل البيانات المحلية في حال الفشل
+      print("❌ Error fetching all data: $error");
+      loadLocalData();
     } finally {
       isLoading(false);
     }
   }
+
 
   // جلب بيانات المسؤول
   // Future<void> fetchAdminData() async {
@@ -136,30 +140,40 @@ class AdminCategoriesController extends GetxController {
     try {
       final adsList = await AdminCategoriesService(currentLanguage.value).fetchAdvertisements(adminId);
 
-      // ✅ شرط: إذا لم يكن هناك إعلانات، يتم مسح الإعلانات القديمة
       if (adsList.isEmpty) {
         print("ℹ️ No advertisements available for this admin.");
-        advertisements.clear(); // تفريغ الإعلانات المعروضة
-        await clearCachedAdsImages(); // حذف أي صور مخزنة سابقًا
+
+        advertisements.clear(); // ✅ مسح الإعلانات من القائمة
+        update(); // ✅ تحديث GetX لضمان عدم ظهور الإعلانات القديمة
+
+        await clearCachedAdsImages(); // ✅ حذف الصور المخزنة
+        await saveLocalAdvertisements([]); // ✅ حفظ قائمة فارغة حتى لا يتم تحميل الإعلانات القديمة
         return;
       }
 
-      // ✅ حذف الصور القديمة قبل تحميل الجديدة
+      // ✅ إذا كان هناك إعلانات جديدة، احذف القديمة أولاً
       await clearCachedAdsImages();
 
-      // ✅ تحديث المسارات المحلية للصور مع امتدادها الصحيح
       for (var ad in adsList) {
         final adUrl = completeUrl(ad.imageUrl);
-        final extension = getImageExtension(adUrl); // استخراج الامتداد الصحيح
+        final extension = getImageExtension(adUrl);
         ad.localImagePath = await downloadAndSaveImage(adUrl, '${ad.id}_ad$extension');
       }
 
       advertisements.value = adsList;
-      saveLocalAdvertisements(adsList); // حفظ الإعلانات محليًا
+      await saveLocalAdvertisements(adsList); // ✅ حفظ الإعلانات الجديدة
+      update(); // ✅ تحديث GetX لضمان عرض الإعلانات الجديدة فقط
     } catch (error) {
       print("❌ Error fetching advertisements: $error");
+
+      // ✅ إذا حدث خطأ، لا تقم بتحميل الإعلانات القديمة من الذاكرة
+      advertisements.clear();
+      update();
     }
   }
+
+
+
   String getImageExtension(String url) {
     final uri = Uri.parse(url);
     final segments = uri.pathSegments;
@@ -180,15 +194,18 @@ class AdminCategoriesController extends GetxController {
       final files = directory.listSync();
 
       for (var file in files) {
-        if (file is File && file.path.contains('_ad.png')) {
+        if (file is File && file.path.contains('_ad')) { // ✅ أي صورة تحتوي على "_ad"
           await file.delete();
           print("🗑️ Deleted ad image: ${file.path}");
         }
       }
+      print("✅ All cached ad images deleted.");
     } catch (e) {
       print("❗ Error clearing cached ad images: $e");
     }
   }
+
+
 
 // دالة إكمال الرابط
   String completeUrl(String url) {
@@ -282,33 +299,52 @@ class AdminCategoriesController extends GetxController {
     try {
       final prefs = await SharedPreferences.getInstance();
       final adsJson = prefs.getString('advertisementsData');
+
       if (adsJson != null) {
         final ads = (json.decode(adsJson) as List)
             .map((e) => Advertisement.fromJson(e))
             .toList();
 
-        // ✅ التحقق من الصور المحلية بأي امتداد
+        if (ads.isEmpty) {
+          print("ℹ️ No local advertisements found.");
+          return [];
+        }
+
+        // ✅ التحقق من الصور المحلية
         final directory = await getApplicationDocumentsDirectory();
+        List<Advertisement> validAds = [];
+
         for (var ad in ads) {
-          // البحث عن الصورة بأي امتداد متوفر
-          final imageExtensions = ['.jpg', '.jpeg', '.png', '.webp']; // الاحتمالات
+          final imageExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
           ad.localImagePath = '';
+
           for (var ext in imageExtensions) {
             final potentialPath = '${directory.path}/${ad.id}_ad$ext';
             if (File(potentialPath).existsSync()) {
               ad.localImagePath = potentialPath;
-              break; // إذا وجد الصورة، توقف
+              validAds.add(ad);
+              break;
             }
           }
         }
 
-        return ads;
+        // ✅ إذا لم يتبق أي إعلان صالح، قم بمسح الكاش
+        if (validAds.isEmpty) {
+          print("🗑️ No valid ads found locally. Clearing old ads.");
+          await saveLocalAdvertisements([]); // مسح الكاش لمنع تحميل الإعلانات القديمة
+          return [];
+        }
+
+        return validAds;
       }
     } catch (error) {
       print("❌ Error loading local advertisements: $error");
     }
     return [];
   }
+
+
+
 
 
 // حفظ بيانات المسؤول محليًا
@@ -336,37 +372,35 @@ class AdminCategoriesController extends GetxController {
   }
 
 // حفظ الإعلانات محليًا
-  void saveLocalAdvertisements(List<Advertisement> ads) async {
+  Future<void> saveLocalAdvertisements(List<Advertisement> ads) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
-          'advertisementsData', json.encode(ads.map((e) => e.toJson()).toList()));
-      print("Advertisements saved locally.");
+      await prefs.setString('advertisementsData', json.encode(ads.map((e) => e.toJson()).toList()));
+
+      if (ads.isEmpty) {
+        print("🗑️ No advertisements saved, preventing old ones from displaying.");
+      } else {
+        print("✅ Advertisements saved locally.");
+      }
     } catch (error) {
-      print("Error saving advertisements locally: $error");
+      print("❌ Error saving advertisements locally: $error");
     }
   }
 
+
 // تنزيل الصور وحفظها محليًا
-  Future<String> downloadAndSaveImage(String url, String filePath) async {
+  Future<String> downloadAndSaveImage(String url, String fileName) async {
     try {
       if (url.isEmpty || !Uri.parse(url).isAbsolute) {
-        throw Exception("🚫 Invalid URL: $url");
+        throw Exception("Invalid URL: $url");
       }
 
       final directory = await getApplicationDocumentsDirectory();
-      final file = File(filePath);
+      final filePath = '${directory.path}/$fileName';
 
-      // ✅ إذا كنا في وضع Offline، لا نحذف الصورة إذا كانت موجودة
-      if (!await homeController.isConnectedToInternet() && file.existsSync()) {
-        print("📂 Using existing local image: $filePath");
+      if (File(filePath).existsSync()) {
+        print("Image already exists locally: $filePath");
         return filePath;
-      }
-
-      // ✅ حذف الصورة القديمة قبل تحميل الجديدة (فقط في وضع Online)
-      if (await homeController.isConnectedToInternet() && file.existsSync()) {
-        await file.delete();
-        print("🗑️ Deleted old image: $filePath");
       }
 
       final response = await HttpClient()
@@ -374,15 +408,16 @@ class AdminCategoriesController extends GetxController {
           .then((req) => req.close());
 
       if (response.statusCode != 200) {
-        throw Exception("❌ Failed to download image: Status Code ${response.statusCode}");
+        throw Exception("Failed to download image: Status Code ${response.statusCode}");
       }
 
+      final file = File(filePath);
       await response.pipe(file.openWrite());
-      print("✅ Image successfully saved at: $filePath");
+      print("Image successfully saved at: $filePath");
 
       return filePath;
     } catch (error) {
-      print("❌ Error downloading or saving image: $error");
+      print("Error downloading or saving image: $error");
       return '';
     }
   }

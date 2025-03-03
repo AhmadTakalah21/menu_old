@@ -5,14 +5,14 @@ class AnimatedLogo extends StatefulWidget {
   final String localPath;
   final String networkUrl;
   final bool isTablet;
-  final bool isCircle; // ✅ جديد: تحديد ما إذا كان اللوغو دائريًا أم مستطيلاً
+  final String logoShape; // ✅ نوع اللوغو القادم من السيرفر
 
   const AnimatedLogo({
     Key? key,
     required this.localPath,
     required this.networkUrl,
     required this.isTablet,
-    required this.isCircle, // ✅ إضافة المتغير
+    required this.logoShape, // ✅ استقبال نوع اللوغو
   }) : super(key: key);
 
   @override
@@ -50,35 +50,55 @@ class _AnimatedLogoState extends State<AnimatedLogo> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    double logoSize = widget.isTablet ? 150 : 100; // ✅ الحجم الافتراضي للدائرة
-    double logoWidth = widget.isTablet ? 250 : 180; // ✅ العرض للمستطيل
-    double logoHeight = widget.isTablet ? 150 : 100; // ✅ الارتفاع للمستطيل
+    // ✅ تحديد الحجم بناءً على نوع الجهاز
+    double baseSize = widget.isTablet ? 180 : 120; // حجم الدائرة والمربع
+    double rectWidth = widget.isTablet ? 250 : 170; // عرض المستطيل
+    double rectHeight = widget.isTablet ? 180 : 120; // ارتفاع المستطيل
 
-    return SlideTransition(
-      position: _animation,
-      child: widget.isCircle
-          ? ClipOval( // ✅ إذا كان دائريًا
-        child: SizedBox(
-          width: logoSize,
-          height: logoSize,
-          child: _buildImageWidget(
-            localPath: widget.localPath,
-            networkUrl: widget.networkUrl,
-          ),
-        ),
-      )
-          : ClipRRect( // ✅ إذا كان مستطيلاً
-        borderRadius: BorderRadius.circular(15), // ✅ زوايا ناعمة
-        child: SizedBox(
-          width: logoWidth,
-          height: logoHeight,
-          child: _buildImageWidget(
-            localPath: widget.localPath,
-            networkUrl: widget.networkUrl,
-          ),
-        ),
-      ),
+    Widget imageWidget = _buildImageWidget(
+      localPath: widget.localPath,
+      networkUrl: widget.networkUrl,
     );
+
+    // ✅ تغيير الأبعاد والشكل بناءً على نوع اللوغو
+    switch (widget.logoShape.toLowerCase()) {
+      case "circle":
+        return SlideTransition(
+          position: _animation,
+          child: ClipOval(
+            child: SizedBox(
+              width: baseSize + 20, // زيادة الحجم قليلاً
+              height: baseSize + 20,
+              child: imageWidget,
+            ),
+          ),
+        );
+      case "square":
+        return SlideTransition(
+          position: _animation,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10), // ✅ مربع بزوايا ناعمة
+            child: SizedBox(
+              width: baseSize,
+              height: baseSize,
+              child: imageWidget,
+            ),
+          ),
+        );
+      case "rectangle":
+      default:
+        return SlideTransition(
+          position: _animation,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(15), // ✅ مستطيل بزوايا ناعمة
+            child: SizedBox(
+              width: rectWidth,
+              height: rectHeight,
+              child: imageWidget,
+            ),
+          ),
+        );
+    }
   }
 
   Widget _buildImageWidget({
@@ -88,7 +108,7 @@ class _AnimatedLogoState extends State<AnimatedLogo> with SingleTickerProviderSt
     if (localPath.isNotEmpty && File(localPath).existsSync()) {
       return Image.file(
         File(localPath),
-        fit: BoxFit.cover,
+        fit: BoxFit.cover, // استخدم BoxFit.cover لملء المساحة
         width: double.infinity,
         height: double.infinity,
         errorBuilder: (context, error, stackTrace) {
@@ -98,7 +118,7 @@ class _AnimatedLogoState extends State<AnimatedLogo> with SingleTickerProviderSt
     } else {
       return Image.network(
         networkUrl,
-        fit: BoxFit.cover,
+        fit: BoxFit.cover, // استخدم BoxFit.cover لملء المساحة
         width: double.infinity,
         height: double.infinity,
         loadingBuilder: (context, child, loadingProgress) {

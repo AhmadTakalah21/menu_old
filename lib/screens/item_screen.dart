@@ -239,48 +239,62 @@ class ItemScreen extends StatelessWidget {
                     );
                   },
                   child: Card(
-                    color:admin!.color.isNotEmpty
+                    color: admin!.backgroundColor.isNotEmpty
                         ? HexColor(admin!.backgroundColor)
                         : Colors.black,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(20), // ✅ حواف دائرية بالكامل
+                      side: BorderSide(
+                        color: admin!.color.isNotEmpty ? HexColor(admin!.color) : Colors.white,
+                        width: 2, // ✅ إطار حول الصورة
+                      ),
                     ),
                     elevation: 5,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(
-                          child: imageUrl.startsWith('/')
-                              ? Image.file(
-                            File(imageUrl),
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return const Icon(Icons.error, color: Colors.red);
-                            },
-                          )
-                              : Image.network(
-                            imageUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return const Icon(Icons.error, color: Colors.red);
-                            },
+                          child: Container(
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: admin!.color.isNotEmpty ? HexColor(admin!.color) : Colors.white,
+                                width: 2, // ✅ إضافة إطار للصورة
+                              ),
+                              borderRadius: BorderRadius.circular(20), // ✅ حواف دائرية للصورة
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(20), // ✅ حواف دائرية للصورة
+                              child: imageUrl.startsWith('/')
+                                  ? Image.file(
+                                File(imageUrl),
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return const Icon(Icons.error, color: Colors.red);
+                                },
+                              )
+                                  : Image.network(
+                                imageUrl,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return const Icon(Icons.error, color: Colors.red);
+                                },
+                              ),
+                            ),
                           ),
                         ),
                         Container(
                           padding: const EdgeInsets.all(8.0),
                           decoration: BoxDecoration(
-                            color:admin!.backgroundColor.isNotEmpty
+                            color: admin!.backgroundColor.isNotEmpty
                                 ? HexColor(admin!.backgroundColor)
                                 : Colors.black,
                             borderRadius: const BorderRadius.only(
-                              bottomLeft: Radius.circular(10),
-                              bottomRight: Radius.circular(10),
+                              bottomLeft: Radius.circular(20), // ✅ تكبير الحواف السفلية
+                              bottomRight: Radius.circular(20), // ✅ تكبير الحواف السفلية
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color:admin!.color.isNotEmpty
-                                    ? HexColor(admin!.color)
-                                    : Colors.black,
+                                color: admin!.color.isNotEmpty ? HexColor(admin!.color) : Colors.black,
                                 blurRadius: 4,
                                 offset: Offset(0, 2),
                               ),
@@ -298,15 +312,13 @@ class ItemScreen extends StatelessWidget {
                                   ? controller.fontName.value
                                   : 'Roboto',
                               color: Colors.black,
-                              // admin!.color.isNotEmpty
-                              // ? HexColor(admin!.color)
-                              //       : Colors.black,
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
+
                 );
               },
             ),
@@ -434,7 +446,7 @@ class ItemScreen extends StatelessWidget {
                       )
                     else
                       const Text(
-                        "Price not available",
+                        "",
                         style: TextStyle(
                           fontSize: 16,
                           color: Colors.red,

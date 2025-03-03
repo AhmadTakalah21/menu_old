@@ -56,12 +56,24 @@ class HomeScreen extends StatelessWidget {
                 child: Container(
                   width: double.infinity,
                   height: MediaQuery.of(context).size.height,
-                  child: loadImageWidget(
-                    controller.backgroundPath.value,
-                    "https://api.menu.sy/storage${admin.backgroundImageHomePage}",
+                  decoration: BoxDecoration(
+                    color: controller.adminData.value?.backgroundColor != null &&
+                        controller.adminData.value!.backgroundColor.isNotEmpty
+                        ? HexColor(controller.adminData.value!.backgroundColor)
+                        : Colors.grey, // ✅ اللون الافتراضي إذا لم يكن هناك لون محدد
+                    image: (controller.backgroundPath.value.isNotEmpty ||
+                        (admin.backgroundImageHomePage?.isNotEmpty ?? false))
+                        ? DecorationImage(
+                      image: controller.backgroundPath.value.isNotEmpty
+                          ? FileImage(File(controller.backgroundPath.value))
+                          : NetworkImage("https://api.menu.sy/storage${admin.backgroundImageHomePage}") as ImageProvider,
+                      fit: BoxFit.cover,
+                    )
+                        : null, // ✅ لا تضف صورة إذا لم تكن متوفرة
                   ),
                 ),
               ),
+
 
               /// ✅ المحتوى فوق الخلفية
               SingleChildScrollView(
@@ -78,12 +90,22 @@ class HomeScreen extends StatelessWidget {
                           color: admin.backgroundColor.isNotEmpty
                               ? HexColor(admin.backgroundColor)
                               : Colors.grey,
+                          borderRadius: BorderRadius.circular(20), // ✅ الحواف الدائرية
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.1), // ✅ إضافة ظل خفيف
+                              blurRadius: 8,
+                              spreadRadius: 2,
+                            ),
+                          ],
                         ),
+                        clipBehavior: Clip.antiAlias, // ✅ لضمان اقتصاص الصورة داخل الحواف الدائرية
                         child: loadImageWidget(
                           controller.coverPath.value,
                           "https://api.menu.sy/storage${admin.cover}",
                         ),
                       ),
+
 
                       const SizedBox(height: 20),
 
@@ -139,31 +161,35 @@ class HomeScreen extends StatelessWidget {
 
                       /// ✅ صورة اللوغو مع الحركة
                       AnimatedLogo(
-                        localPath: controller.logoPath.value,
-                        networkUrl: "https://api.menu.sy/storage${admin.logo}",
+                        localPath: controller.logoHomePagePath.value.isNotEmpty
+                            ? controller.logoHomePagePath.value // في حال وجود مسار الشعار الخاص بالصفحة الرئيسية
+                            : controller.logoPath.value, // في حال الشعار الأساسي
+                        networkUrl: "https://api.menu.sy/storage${admin.logoHomePage}",
                         isTablet: isTablet,
-                        isCircle: admin.logoShape == "circle", // ✅ تحديد شكل اللوغو بناءً على بيانات السيرفر
+                        logoShape: (admin.logoShape == null || admin.logoShape!.trim().isEmpty)
+                            ? "circle"
+                            : admin.logoShape!.toLowerCase().trim(), // التعامل مع القيم الفارغة
                       ),
 
 
                       const SizedBox(height: 20),
 
                       /// ✅ رسالة الترحيب
-                      if (admin.welcome.isNotEmpty)
-                        Text(
-                          admin.welcome,
-                          style: TextStyle(
-                            fontSize: isTablet ? 24 : 18,
-                            color: admin.color.isNotEmpty
-                                ? HexColor(admin.color)
-                                : Colors.black,
-                            fontFamily: controller.fontName.value.isNotEmpty
-                                ? controller.fontName.value
-                                : 'Satisfy',
-                          ),
-                        ),
+                      // if (admin.welcome.isNotEmpty)
+                      //   Text(
+                      //     admin.welcome,
+                      //     style: TextStyle(
+                      //       fontSize: isTablet ? 24 : 18,
+                      //       color: admin.color.isNotEmpty
+                      //           ? HexColor(admin.color)
+                      //           : Colors.black,
+                      //       fontFamily: controller.fontName.value.isNotEmpty
+                      //           ? controller.fontName.value
+                      //           : 'Satisfy',
+                      //     ),
+                      //   ),
 
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 40),
 
                       /// ✅ زر "NEXT"
                       ElevatedButton(
