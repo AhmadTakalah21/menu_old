@@ -1,4 +1,4 @@
-package com.example.menu_user7
+package com.example.Menu
 
 import io.flutter.embedding.android.FlutterActivity
 

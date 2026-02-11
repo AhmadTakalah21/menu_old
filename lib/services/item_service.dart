@@ -4,11 +4,10 @@ import '../models/item_model.dart';
 
 class ItemService {
   final String _baseUrl = 'https://api.menu.sy';
-  final String language; // إضافة متغير اللغة
+  final String language;
   ItemService(this.language);
 
   Future<List<Item>> fetchItems(int masterId, {int? subCategoryId}) async {
-    // تعديل الرابط لدعم `subCategoryId` بشكل اختياري
     final url = Uri.parse(
         '$_baseUrl/user_api/show_items?masterId=$masterId${subCategoryId != null ? '&subId=$subCategoryId' : ''}');
 

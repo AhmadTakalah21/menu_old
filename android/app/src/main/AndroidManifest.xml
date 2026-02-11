@@ -21,7 +21,7 @@
     </queries>
 
     <application
-        android:label="menu_user7"
+        android:label="Menu"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/LaunchTheme"

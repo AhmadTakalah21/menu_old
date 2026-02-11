@@ -45,7 +45,7 @@ class AdminModel {
   final double? subOpacity;
   final int imageOrWrite;
   final int showMoreThanOnePrice;
-  final String? logoShape;
+  final int? logoShape;
   final String? messageInHomePage;
   final String logoHomePage;
   final String favLang;
@@ -115,7 +115,7 @@ class AdminModel {
     this.subOpacity,
     required this.imageOrWrite,
     required this.showMoreThanOnePrice,
-    this.logoShape,
+    required this.logoShape,
     this.messageInHomePage,
     required this.logoHomePage,
     required this.favLang,
@@ -187,7 +187,10 @@ class AdminModel {
       subOpacity: json['sub_opacity'] != null ? double.tryParse(json['sub_opacity'].toString()) : null,
       imageOrWrite: json['image_or_write'] is int ? json['image_or_write'] : int.tryParse(json['image_or_write'].toString()) ?? 0,
       showMoreThanOnePrice: json['show_more_than_one_price'] is int ? json['show_more_than_one_price'] : int.tryParse(json['show_more_than_one_price'].toString()) ?? 0,
-      logoShape: json['logo_shape']?.toString() ?? '',
+      logoShape: json['logo_shape'] is int
+          ? json['logo_shape']
+          : int.tryParse(json['logo_shape'].toString()) ?? 1, // Use 0 as default if parsing fails
+
       messageInHomePage: json['message_in_home_page']?.toString() ?? '',
       logoHomePage: json['logo_home_page']?.toString() ?? '',
       favLang: json['fav_lang']?.toString() ?? '',

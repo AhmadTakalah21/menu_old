@@ -35,15 +35,15 @@ class SubCategoryScreen extends StatelessWidget {
                 child: Row(
                   children: [
                   CircleAvatar(
-                  radius: 20,
+                  radius: 24,
                   backgroundColor: Colors.grey,
                   child: homeController.logoPath.value.isNotEmpty &&
                       File(homeController.logoPath.value).existsSync()
                       ? ClipOval(
                     child: Image.file(
                       File(homeController.logoPath.value),
-                      width: 40,
-                      height: 40,
+                      width: 50,
+                      height: 50,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
                         return const Icon(Icons.error, color: Colors.red);
@@ -53,8 +53,8 @@ class SubCategoryScreen extends StatelessWidget {
                       : ClipOval(
                     child: Image.network(
                       "https://api.menu.sy/storage/Admin/admin/Profile/83544570925am.jpg",
-                      width: 40,
-                      height: 40,
+                      width: 50,
+                      height: 50,
                       fit: BoxFit.cover,
                       loadingBuilder: (context, child, loadingProgress) {
                         if (loadingProgress == null) return child;
@@ -246,9 +246,9 @@ class SubCategoryScreen extends StatelessWidget {
                             ],
                           ),
                           child: Text(
-                            controller.selectedLanguage.value == 'EN'
-                                ? subCategory.nameEn // الاسم بالإنجليزية
-                                : subCategory.nameAr, // الاسم بالعربية
+                            controller.selectedLanguage.value == 'AR'
+                                ? subCategory.nameAr // الاسم بالإنجليزية
+                                : subCategory.nameEn, // الاسم بالعربية
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: isTablet ? 18 : 16,

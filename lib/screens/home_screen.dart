@@ -5,6 +5,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import '../controllers/home_controller.dart';
 import '../widgets/Animation logo.dart';
+import '../widgets/Seasonal Animations.dart';
 import '../widgets/hex_color.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -51,6 +52,10 @@ class HomeScreen extends StatelessWidget {
           height: MediaQuery.of(context).size.height,
           child: Stack(
             children: [
+              // تأثيرات موسمية في الخلفية
+              Positioned.fill(
+                child: SeasonalAnimations(), // إضافة تأثيرات موسمية هنا
+              ),
               /// ✅ الخلفية تغطي الشاشة بالكامل
               Positioned.fill(
                 child: Container(
@@ -160,16 +165,26 @@ class HomeScreen extends StatelessWidget {
                       const SizedBox(height: 40),
 
                       /// ✅ صورة اللوغو مع الحركة
-                      AnimatedLogo(
-                        localPath: controller.logoHomePagePath.value.isNotEmpty
-                            ? controller.logoHomePagePath.value // في حال وجود مسار الشعار الخاص بالصفحة الرئيسية
-                            : controller.logoPath.value, // في حال الشعار الأساسي
-                        networkUrl: "https://api.menu.sy/storage${admin.logoHomePage}",
-                        isTablet: isTablet,
-                        logoShape: (admin.logoShape == null || admin.logoShape!.trim().isEmpty)
-                            ? "circle"
-                            : admin.logoShape!.toLowerCase().trim(), // التعامل مع القيم الفارغة
+
+                      Center(
+                        child: AnimatedLogo(
+                              localPath: controller.logoHomePagePath.value.isNotEmpty
+                                  ? controller.logoHomePagePath.value // في حال وجود مسار الشعار الخاص بالصفحة الرئيسية
+                                  : controller.logoPath.value, // في حال الشعار الأساسي
+                              networkUrl:
+                              "https://api.menu.sy/storage${admin.logoHomePage ?? ''}", // استخدام قيمة fallback في حال عدم وجود قيمة للشعار
+                              isTablet: isTablet,
+                              logoShape: (admin.logoShape == null)
+                                  ? "circle" // إذا كانت logoShape فارغة أو null، نستخدم الشكل الدائري
+                                  : admin.logoShape == 1
+                                  ? "circle"
+                                  : admin.logoShape == 2
+                                  ? "rectangle"
+                                  : "square", // استخدام القيم 1 و 2 و 3 للشكل
+                            ),
                       ),
+
+
 
 
                       const SizedBox(height: 20),
@@ -282,3 +297,58 @@ class HomeScreen extends StatelessWidget {
     );
   }
 }
+
+
+//Center(
+//                         child: Container(
+//                           // تحديد الأبعاد بناءً على قيمة logoShape
+//                           width: (admin.logoShape == null || admin.logoShape == 1) // دائرية
+//                               ? 150
+//                               : (admin.logoShape == 2 // مستطيل
+//                               ? 250
+//                               : 170), // مربع أو مستطيل
+//                           height: (admin.logoShape == null || admin.logoShape == 1) // دائرية
+//                               ? 150
+//                               : (admin.logoShape == 2 // مستطيل
+//                               ? 110
+//                               : 170), // مربع
+//                           decoration: BoxDecoration(
+//                             // إضافة حواف دائرية فقط إذا كانت logoShape = 1 (دائري)
+//                             borderRadius: (admin.logoShape == 2 || admin.logoShape == 3)
+//                                 ? BorderRadius.circular(0) // لا حاجة لحواف دائرية إذا كانت مستطيل أو مربع
+//                                 : BorderRadius.circular(16), // الشكل الدائري
+//                             shape: (admin.logoShape == null || admin.logoShape == 1)
+//                                 ? BoxShape.circle // الشكل الدائري إذا كانت القيمة 1
+//                                 : (admin.logoShape == 2
+//                                 ? BoxShape.rectangle // الشكل المستطيل إذا كانت القيمة 2
+//                                 : BoxShape.rectangle), // الشكل المربع إذا كانت القيمة 3
+//                             boxShadow: admin.emptyImage == '1'
+//                                 ? [] // لا يتم إضافة box shadow عندما تكون emptyImage = "1"
+//                                 : [
+//                               BoxShadow(
+//                                 offset: const Offset(0, 4),
+//                                 color: Colors.white60.withOpacity(0.1),
+//                                 blurRadius: 1,
+//                               )
+//                             ],
+//                           ),
+//                           child: Opacity(
+//                             opacity: 0.7,
+//                             child: AnimatedLogo(
+//                               localPath: controller.logoHomePagePath.value.isNotEmpty
+//                                   ? controller.logoHomePagePath.value // في حال وجود مسار الشعار الخاص بالصفحة الرئيسية
+//                                   : controller.logoPath.value, // في حال الشعار الأساسي
+//                               networkUrl:
+//                               "https://api.menu.sy/storage${admin.logoHomePage ?? ''}", // استخدام قيمة fallback في حال عدم وجود قيمة للشعار
+//                               isTablet: isTablet,
+//                               logoShape: (admin.logoShape == null || admin.logoShape!.trim().isEmpty)
+//                                   ? "circle" // إذا كانت logoShape فارغة أو null، نستخدم الشكل الدائري
+//                                   : admin.logoShape == 1
+//                                   ? "circle"
+//                                   : admin.logoShape == 2
+//                                   ? "rectangle"
+//                                   : "square", // استخدام القيم 1 و 2 و 3 للشكل
+//                             ),
+//                           ),
+//                         ),
+//                       ),

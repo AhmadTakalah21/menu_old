@@ -16,7 +16,7 @@ class AdminCategoriesService {
         url,
         headers: {
           'Accept': 'application/json',
-          'language': language, // تمرير اللغة في الهيدر
+          'language': language,
         },
       );
 
@@ -38,7 +38,7 @@ class AdminCategoriesService {
         url,
         headers: {
           'Accept': 'application/json',
-          'language': language, // تمرير اللغة في الهيدر
+          'language': language,
         },
       );
 

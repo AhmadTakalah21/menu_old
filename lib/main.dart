@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:menu_user7/widgets/SharedPreferences.dart';
+import 'package:Menu/widgets/SharedPreferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'routes/app_pages.dart';
 import 'controllers/home_controller.dart';
@@ -53,7 +53,7 @@ void main() async {
     runApp(MyApp(savedLanguage: savedLanguage));
   } catch (e) {
     print("Error during initialization: $e");
-    runApp(const MyApp(savedLanguage: 'ar'));
+    runApp(const MyApp(savedLanguage: 'en'));
   }
 }
 

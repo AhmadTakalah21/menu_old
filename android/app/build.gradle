@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace 'com.example.menu_user7' // اسم الحزمة الخاص بك
+    namespace 'com.example.Menu' // اسم الحزمة الخاص بك
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -19,7 +19,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.menu_user7" // معرف التطبيق الخاص بك
+        applicationId = "com.example.Menu" // معرف التطبيق الخاص بك
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

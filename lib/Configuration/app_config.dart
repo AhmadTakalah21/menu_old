@@ -2,13 +2,13 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AppConfig {
-  static const String baseUrl = 'https://api.menu.sy/user_api';
+  static const String baseUrl = 'https://menu.sy/user_api';
   static RxString adminName = 'Default Admin'.obs;
 
   static Future<void> updateAdminName(String newAdminName) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('adminName', newAdminName); // حفظ الاسم الجديد
-    adminName.value = newAdminName.trim(); // تحديث الاسم
+    await prefs.setString('adminName', newAdminName);
+    adminName.value = newAdminName.trim();
     print("✅ Admin name updated to: ${adminName.value}");
   }
 

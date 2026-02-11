@@ -10,7 +10,7 @@ class AdminService {
 
   Future<AdminModel?> fetchAdminData() async {
     try {
-      final adminName = AppConfig.adminName.value.trim(); // إزالة الفراغات غير الضرورية
+      final adminName = AppConfig.adminName.value.trim();
       final url = Uri.parse(
           'https://api.menu.sy/user_api/show_admin_by_name?adminName=${Uri.encodeComponent(adminName)}'
       );

@@ -12,6 +12,7 @@ class ItemScreen extends StatelessWidget {
   final HomeController homeController = Get.find<HomeController>();
   final ItemController controller = Get.put(ItemController());
 
+
   @override
   Widget build(BuildContext context) {
     final admin = homeController.adminData.value;
@@ -19,7 +20,7 @@ class ItemScreen extends StatelessWidget {
         .of(context)
         .size
         .width;
-    final isTablet = screenWidth > 600; // تحديد إذا كان الجهاز لوحي
+    final isTablet = screenWidth > 600;
 
     return Scaffold(
         appBar: AppBar(
@@ -34,10 +35,10 @@ class ItemScreen extends StatelessWidget {
                   Expanded(
                     child: TextField(
                       onChanged: (query) {
-                        controller.searchItems(query); // البحث أثناء الكتابة
+                        controller.searchItems(query);
                       },
                       decoration: InputDecoration(
-                        hintText: "ابحث عن عنصر...",
+                        hintText: "Search for item...",
                         filled: true,
                         fillColor: Colors.white,
                         contentPadding:
@@ -53,7 +54,7 @@ class ItemScreen extends StatelessWidget {
                   IconButton(
                     icon: const Icon(Icons.close, color: Colors.black),
                     onPressed: () {
-                      controller.toggleSearch(); // إغلاق شريط البحث
+                      controller.toggleSearch();
                     },
                   ),
                 ],
@@ -65,20 +66,20 @@ class ItemScreen extends StatelessWidget {
                   Expanded(
                     child: GestureDetector(
                       onTap: () {
-                        Get.toNamed('/home'); // الانتقال إلى صفحة home
+                        Get.toNamed('/home');
                       },
                       child: Row(
                         children: [
                           CircleAvatar(
-                            radius: 20,
+                            radius: 24,
                             backgroundColor: Colors.grey,
                             child: homeController.logoPath.value.isNotEmpty &&
                                 File(homeController.logoPath.value).existsSync()
                                 ? ClipOval(
                               child: Image.file(
                                 File(homeController.logoPath.value),
-                                width: 40,
-                                height: 40,
+                                width: 50,
+                                height: 50,
                                 fit: BoxFit.cover,
                                 errorBuilder: (context, error, stackTrace) {
                                   return const Icon(
@@ -89,8 +90,8 @@ class ItemScreen extends StatelessWidget {
                                 : ClipOval(
                               child: Image.network(
                                 "https://api.menu.sy/storage/Admin/admin/Profile/83544570925am.jpg",
-                                width: 40,
-                                height: 40,
+                                width: 50,
+                                height: 50,
                                 fit: BoxFit.cover,
                                 loadingBuilder: (context, child,
                                     loadingProgress) {
@@ -116,12 +117,12 @@ class ItemScreen extends StatelessWidget {
                       IconButton(
                         icon: const Icon(Icons.search, color: Colors.white),
                         onPressed: () {
-                          controller.toggleSearch(); // إظهار شريط البحث
+                          controller.toggleSearch();
                         },
                       ),
                       PopupMenuButton<String>(
                         onSelected: (value) {
-                          controller.updateLanguage(value); // تحديث اللغة
+                          controller.updateLanguage(value);
                         },
                         itemBuilder: (context) =>
                         [
@@ -154,7 +155,6 @@ class ItemScreen extends StatelessWidget {
 
         return Stack(
           children: [
-            // ✅ الخلفية الرئيسية تغطي الشاشة بالكامل
             Positioned.fill(
               child: Container(
                 width: double.infinity,
@@ -165,7 +165,7 @@ class ItemScreen extends StatelessWidget {
                   File(homeController.backgroundImageItemPath.value),
                   width: double.infinity,
                   height: double.infinity,
-                  fit: BoxFit.cover, // ✅ تغطية الشاشة بالكامل
+                  fit: BoxFit.cover,
                 )
                     : homeController.adminData.value?.backgroundImageItem != null &&
                     homeController.adminData.value!.backgroundImageItem!.isNotEmpty
@@ -173,7 +173,7 @@ class ItemScreen extends StatelessWidget {
                   "https://api.menu.sy/storage${homeController.adminData.value!.backgroundImageItem}",
                   width: double.infinity,
                   height: double.infinity,
-                  fit: BoxFit.cover, // ✅ تغطية الشاشة بالكامل
+                  fit: BoxFit.cover,
                   loadingBuilder: (context, child, loadingProgress) {
                     if (loadingProgress == null) return child;
                     return const Center(child: CircularProgressIndicator());
@@ -194,7 +194,6 @@ class ItemScreen extends StatelessWidget {
               ),
             ),
 
-            // ✅ شبكة العناصر (Items)
             GridView.builder(
               padding: const EdgeInsets.all(10),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -212,30 +211,30 @@ class ItemScreen extends StatelessWidget {
                 if (item.itemImages.isNotEmpty) {
                   if (item.itemImages.first.localImagePath.isNotEmpty &&
                       File(item.itemImages.first.localImagePath).existsSync()) {
-                    imageUrl = item.itemImages.first.localImagePath; // الصورة محليًا
+                    imageUrl = item.itemImages.first.localImagePath;
                   } else {
-                    imageUrl = "https://api.menu.sy/storage${item.itemImages.first.imageUrl}"; // الصورة من الإنترنت
+                    imageUrl = "https://api.menu.sy/storage${item.itemImages.first.imageUrl}";
                   }
                 } else {
-                  imageUrl = "assets/images/default_image.png"; // صورة افتراضية
+                  imageUrl = "assets/images/default_image.png";
                 }
 
                 return GestureDetector(
                   onTap: () {
                     final displayImagePath = imageUrl.startsWith('/') &&
                         File(imageUrl).existsSync()
-                        ? imageUrl // الصورة من التخزين المحلي
-                        : imageUrl; // الصورة من الإنترنت
+                        ? imageUrl
+                        : imageUrl;
 
                     _showImageDialog(
                       context,
-                      displayImagePath, // المسار إلى الصورة
-                      item.nameEn, // الاسم بالإنجليزية
-                      item.nameAr, // الاسم بالعربية
-                      item.price, // السعر
-                      controller.selectedLanguage.value, // اللغة المختارة
-                      item.description2, // الوصف بالإنجليزية
-                      item.description, // الوصف بالعربية
+                      displayImagePath,
+                      item.nameEn,
+                      item.nameAr,
+                      item.price,
+                      controller.selectedLanguage.value,
+                      item.description,
+                      item.description2
                     );
                   },
                   child: Card(
@@ -243,10 +242,10 @@ class ItemScreen extends StatelessWidget {
                         ? HexColor(admin!.backgroundColor)
                         : Colors.black,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20), // ✅ حواف دائرية بالكامل
+                      borderRadius: BorderRadius.circular(20),
                       side: BorderSide(
                         color: admin!.color.isNotEmpty ? HexColor(admin!.color) : Colors.white,
-                        width: 2, // ✅ إطار حول الصورة
+                        width: 2,
                       ),
                     ),
                     elevation: 5,
@@ -258,12 +257,12 @@ class ItemScreen extends StatelessWidget {
                             decoration: BoxDecoration(
                               border: Border.all(
                                 color: admin!.color.isNotEmpty ? HexColor(admin!.color) : Colors.white,
-                                width: 2, // ✅ إضافة إطار للصورة
+                                width: 2,
                               ),
-                              borderRadius: BorderRadius.circular(20), // ✅ حواف دائرية للصورة
+                              borderRadius: BorderRadius.circular(20),
                             ),
                             child: ClipRRect(
-                              borderRadius: BorderRadius.circular(20), // ✅ حواف دائرية للصورة
+                              borderRadius: BorderRadius.circular(20),
                               child: imageUrl.startsWith('/')
                                   ? Image.file(
                                 File(imageUrl),
@@ -289,8 +288,8 @@ class ItemScreen extends StatelessWidget {
                                 ? HexColor(admin!.backgroundColor)
                                 : Colors.black,
                             borderRadius: const BorderRadius.only(
-                              bottomLeft: Radius.circular(20), // ✅ تكبير الحواف السفلية
-                              bottomRight: Radius.circular(20), // ✅ تكبير الحواف السفلية
+                              bottomLeft: Radius.circular(20),
+                              bottomRight: Radius.circular(20),
                             ),
                             boxShadow: [
                               BoxShadow(
@@ -301,9 +300,9 @@ class ItemScreen extends StatelessWidget {
                             ],
                           ),
                           child: Text(
-                            controller.selectedLanguage.value == 'EN'
-                                ? item.nameEn // الاسم بالإنجليزية
-                                : item.nameAr, // الاسم بالعربية
+                            controller.selectedLanguage.value == 'AR'
+                                ? item.nameAr
+                                : item.nameEn,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: isTablet ? 18 : 16,
@@ -334,17 +333,18 @@ class ItemScreen extends StatelessWidget {
       String itemNameAr,
       String? price,
       String selectedLanguage,
-      String? descriptionEn,
-      String? descriptionAr) {
+      String? descriptionAr,
+      String? descriptionEn) {
     final admin = homeController.adminData.value;
+
+    descriptionEn = descriptionEn?.isNotEmpty ?? false ? descriptionEn : "";
+    descriptionAr = descriptionAr?.isNotEmpty ?? false ? descriptionAr : "";
 
     showDialog(
       context: context,
       builder: (context) {
-        final isTablet = MediaQuery
-            .of(context)
-            .size
-            .width > 600;
+        final isTablet = MediaQuery.of(context).size.width > 600;
+        final screenHeight = MediaQuery.of(context).size.height;
 
         return Dialog(
           backgroundColor: Colors.transparent,
@@ -365,7 +365,9 @@ class ItemScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                       child: Image.file(
                         File(imagePath),
-                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        height: screenHeight * 0.3,
+                        fit: BoxFit.contain,
                         errorBuilder: (context, error, stackTrace) {
                           return const Icon(
                             Icons.error,
@@ -378,7 +380,9 @@ class ItemScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                       child: Image.network(
                         imagePath,
-                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        height: screenHeight * 0.3,
+                        fit: BoxFit.contain,
                         loadingBuilder: (context, child, loadingProgress) {
                           if (loadingProgress == null) return child;
                           return const Center(
@@ -397,36 +401,29 @@ class ItemScreen extends StatelessWidget {
 
                     // اسم العنصر
                     Text(
-                      selectedLanguage == 'EN' ? itemNameEn : itemNameAr,
+                      selectedLanguage == 'AR' ? itemNameAr : itemNameEn,
                       style: TextStyle(
                         fontSize: isTablet ? 24 : 18,
                         fontWeight: FontWeight.bold,
                         fontFamily: admin!.font.isNotEmpty
                             ? admin.font
                             : 'Roboto',
-
                       ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 10),
 
-                    // الوصف (إذا كان موجودًا)
-                    if ((selectedLanguage == 'EN'
-                        ? descriptionEn
-                        : descriptionAr)?.isNotEmpty ?? false)
-                      Text(
-                        selectedLanguage == 'EN'
-                            ? descriptionEn!
-                            : descriptionAr!,
-                        style: TextStyle(
-                          fontSize: isTablet ? 20 : 16,
-                          color: Colors.grey[700],
-                          fontFamily: admin!.font.isNotEmpty
-                              ? admin.font
-                              : 'Roboto',
-                        ),
-                        textAlign: TextAlign.center,
+                    Text(
+                      selectedLanguage == 'AR' ? descriptionAr! : descriptionEn!,
+                      style: TextStyle(
+                        fontSize: isTablet ? 20 : 16,
+                        color: Colors.grey[700],
+                        fontFamily: admin!.font.isNotEmpty
+                            ? admin.font
+                            : 'Roboto',
                       ),
+                      textAlign: TextAlign.center,
+                    ),
                     const SizedBox(height: 10),
 
                     // السعر أو رسالة السعر غير متوفر
@@ -440,8 +437,6 @@ class ItemScreen extends StatelessWidget {
                           fontFamily: admin!.font.isNotEmpty
                               ? admin.font
                               : 'Roboto',
-
-
                         ),
                       )
                     else
@@ -455,7 +450,6 @@ class ItemScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              // زر الإغلاق
               Positioned(
                 top: 0,
                 right: 0,
@@ -472,6 +466,10 @@ class ItemScreen extends StatelessWidget {
       },
     );
   }
+
+
+
+
 }
 
 

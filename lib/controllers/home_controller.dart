@@ -15,7 +15,7 @@ class HomeController extends GetxController {
   var isLoading = true.obs;
   var isOfflineMode = false.obs;
 
-  var logoHomePagePath = ''.obs; // تأكد من أن هذا متغير من نوع Rx<String>
+  var logoHomePagePath = ''.obs;
   var logoPath = ''.obs;
 
   var coverPath = ''.obs;

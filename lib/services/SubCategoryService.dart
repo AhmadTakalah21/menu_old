@@ -4,7 +4,7 @@ import '../models/SubCategoryResponse.dart';
 
 class SubCategoryService {
   final String _baseUrl = 'https://api.menu.sy';
-  final String language; // إضافة متغير اللغة
+  final String language;
 
   // تمرير اللغة عند إنشاء الكائن
   SubCategoryService(this.language);
@@ -16,11 +16,11 @@ class SubCategoryService {
       final response = await http.get(
         url,
         headers: {
-          'Accept': 'application/json', // تحديد نوع الاستجابة المطلوبة
-          'language': language, // استخدام اللغة الديناميكية
+          'Accept': 'application/json',
+          'language': language,
         },
       );
-      print("API Response: ${response.body}"); // طباعة محتوى الاستجابة
+      print("API Response: ${response.body}");
 
       if (response.statusCode == 200) {
         final jsonResponse = json.decode(response.body);
