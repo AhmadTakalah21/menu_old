@@ -1,149 +1,91 @@
+// ItemScreen.dart
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
 import '../controllers/ItemController.dart';
 import '../controllers/home_controller.dart';
 import '../widgets/CachedImageWidget.dart';
-import 'dart:io';
-
 import '../widgets/hex_color.dart';
-
+import '../routes/app_pages.dart';
 
 class ItemScreen extends StatelessWidget {
-  final HomeController homeController = Get.find<HomeController>();
-  final ItemController controller = Get.put(ItemController());
+  ItemScreen({super.key});
 
+  final HomeController homeController = Get.find<HomeController>();
+
+  ItemController get controller {
+    final args = Get.arguments ?? {};
+    final masterId = args['masterId'] ?? 0;
+    final subId = args['subCategoryId'];
+    return Get.find<ItemController>(tag: 'items_${masterId}_${subId ?? "all"}');
+  }
+
+  String get _storageBase => 'https://api.menu.sy/storage';
 
   @override
   Widget build(BuildContext context) {
     final admin = homeController.adminData.value;
-    final screenWidth = MediaQuery
-        .of(context)
-        .size
-        .width;
-    final isTablet = screenWidth > 600;
+    final isTablet = MediaQuery.sizeOf(context).width > 600;
 
     return Scaffold(
-        appBar: AppBar(
-          backgroundColor: admin?.color != null && admin!.color.isNotEmpty
-              ? HexColor(admin!.color)
-              : Colors.amber.shade100,
-          elevation: 0,
-          title: Obx(() {
-            if (controller.isSearching.value) {
-              return Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      onChanged: (query) {
-                        controller.searchItems(query);
-                      },
-                      decoration: InputDecoration(
-                        hintText: "Search for item...",
-                        filled: true,
-                        fillColor: Colors.white,
-                        contentPadding:
-                        const EdgeInsets.symmetric(
-                            vertical: 10, horizontal: 15),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: Colors.black),
-                    onPressed: () {
-                      controller.toggleSearch();
-                    },
-                  ),
-                ],
-              );
-            } else {
-              return Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        Get.toNamed('/home');
-                      },
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 24,
-                            backgroundColor: Colors.grey,
-                            child: homeController.logoPath.value.isNotEmpty &&
-                                File(homeController.logoPath.value).existsSync()
-                                ? ClipOval(
-                              child: Image.file(
-                                File(homeController.logoPath.value),
-                                width: 50,
-                                height: 50,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return const Icon(
-                                      Icons.error, color: Colors.red);
-                                },
-                              ),
-                            )
-                                : ClipOval(
-                              child: Image.network(
-                                "https://api.menu.sy/storage/Admin/admin/Profile/83544570925am.jpg",
-                                width: 50,
-                                height: 50,
-                                fit: BoxFit.cover,
-                                loadingBuilder: (context, child,
-                                    loadingProgress) {
-                                  if (loadingProgress == null) return child;
-                                  return const Center(
-                                    child: CircularProgressIndicator(),
-                                  );
-                                },
-                                errorBuilder: (context, error, stackTrace) {
-                                  return const Icon(
-                                      Icons.error, color: Colors.red);
-                                },
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.search, color: Colors.white),
-                        onPressed: () {
-                          controller.toggleSearch();
-                        },
-                      ),
-                      PopupMenuButton<String>(
-                        onSelected: (value) {
-                          controller.updateLanguage(value);
-                        },
-                        itemBuilder: (context) =>
-                        [
-                          const PopupMenuItem(
-                            value: "EN",
-                            child: Text("English"),
-                          ),
-                          const PopupMenuItem(
-                            value: "AR",
-                            child: Text("العربية"),
-                          ),
-                        ],
-                        icon: const Icon(Icons.language, color: Colors.white),
-                      ),
-                    ],
-                  ),
-                ],
-              );
-            }
-          }),
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: _safeHex(admin?.color, fallback: Colors.amber.shade100),
+        iconTheme: const IconThemeData(
+          color: Colors.white,
         ),
+        title: Obx(() {
+          if (controller.isSearching.value) {
+            return Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    onChanged: controller.searchItems,
+                    decoration: InputDecoration(
+                      hintText: "Search for item...",
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, color: Colors.black),
+                  onPressed: controller.toggleSearch,
+                ),
+              ],
+            );
+          }
+
+          return Row(
+            children: [
+              GestureDetector(
+                onTap: () => Get.offAllNamed(Routes.home),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: Colors.grey.shade300,
+                      child: _buildSmallLogo(admin),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                icon: const Icon(Icons.search, color: Colors.white),
+                onPressed: controller.toggleSearch,
+              ),
+            ],
+          );
+        }),
+      ),
       body: Obx(() {
         if (controller.isLoading.value) {
           return const Center(child: CircularProgressIndicator());
@@ -153,98 +95,55 @@ class ItemScreen extends StatelessWidget {
           return const Center(child: Text("No items available"));
         }
 
+        final isAr = (Get.locale?.languageCode ?? 'en') == 'ar';
+
         return Stack(
           children: [
-            Positioned.fill(
-              child: Container(
-                width: double.infinity,
-                height: double.infinity,
-                child: homeController.backgroundImageItemPath.value.isNotEmpty &&
-                    File(homeController.backgroundImageItemPath.value).existsSync()
-                    ? Image.file(
-                  File(homeController.backgroundImageItemPath.value),
-                  width: double.infinity,
-                  height: double.infinity,
-                  fit: BoxFit.cover,
-                )
-                    : homeController.adminData.value?.backgroundImageItem != null &&
-                    homeController.adminData.value!.backgroundImageItem!.isNotEmpty
-                    ? Image.network(
-                  "https://api.menu.sy/storage${homeController.adminData.value!.backgroundImageItem}",
-                  width: double.infinity,
-                  height: double.infinity,
-                  fit: BoxFit.cover,
-                  loadingBuilder: (context, child, loadingProgress) {
-                    if (loadingProgress == null) return child;
-                    return const Center(child: CircularProgressIndicator());
-                  },
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      width: double.infinity,
-                      height: double.infinity,
-                      color: HexColor(homeController.adminData.value!.backgroundColor),
-                    );
-                  },
-                )
-                    : Container(
-                  width: double.infinity,
-                  height: double.infinity,
-                  color: HexColor(homeController.adminData.value?.backgroundColor ?? "#FFFFFF"),
-                ),
-              ),
-            ),
-
+            Positioned.fill(child: _buildBackground(admin)),
             GridView.builder(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(12),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: isTablet ? 3 : 2,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
                 childAspectRatio: isTablet ? 4 / 5 : 3 / 4,
               ),
               itemCount: controller.items.length,
               itemBuilder: (context, index) {
                 final item = controller.items[index];
-                String imageUrl;
 
-                // ✅ التحقق من وجود الصور
-                if (item.itemImages.isNotEmpty) {
-                  if (item.itemImages.first.localImagePath.isNotEmpty &&
-                      File(item.itemImages.first.localImagePath).existsSync()) {
-                    imageUrl = item.itemImages.first.localImagePath;
-                  } else {
-                    imageUrl = "https://api.menu.sy/storage${item.itemImages.first.imageUrl}";
-                  }
-                } else {
-                  imageUrl = "assets/images/default_image.png";
-                }
+                final first = item.itemImages.isNotEmpty ? item.itemImages.first : null;
+                final local = (first?.localImagePath ?? '').toString();
+                final img = (first?.imageUrl ?? '').toString();
+                final net = img.trim().isEmpty
+                    ? ''
+                    : "$_storageBase${img.startsWith('/') ? img : '/$img'}";
+
+                final title = (isAr ? item.nameAr : item.nameEn).toString();
+                final desc = (isAr ? item.description : item.description2).toString();
+                final price = (item.price ?? '').toString();
 
                 return GestureDetector(
                   onTap: () {
-                    final displayImagePath = imageUrl.startsWith('/') &&
-                        File(imageUrl).existsSync()
-                        ? imageUrl
-                        : imageUrl;
+                    final displayImage = (local.isNotEmpty && File(local).existsSync())
+                        ? local
+                        : net;
 
-                    _showImageDialog(
+                    _showItemDialog(
                       context,
-                      displayImagePath,
-                      item.nameEn,
-                      item.nameAr,
-                      item.price,
-                      controller.selectedLanguage.value,
-                      item.description,
-                      item.description2
+                      imagePath: displayImage,
+                      title: title,
+                      description: desc,
+                      price: price,
+                      adminFont: (admin?.font ?? 'Roboto').toString(),
                     );
                   },
                   child: Card(
-                    color: admin!.backgroundColor.isNotEmpty
-                        ? HexColor(admin!.backgroundColor)
-                        : Colors.black,
+                    color: _safeHex(admin?.backgroundColor, fallback: Colors.white),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                       side: BorderSide(
-                        color: admin!.color.isNotEmpty ? HexColor(admin!.color) : Colors.white,
+                        color: _safeHex(admin?.color, fallback: Colors.white),
                         width: 2,
                       ),
                     ),
@@ -253,61 +152,35 @@ class ItemScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: admin!.color.isNotEmpty ? HexColor(admin!.color) : Colors.white,
-                                width: 2,
-                              ),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(20),
-                              child: imageUrl.startsWith('/')
-                                  ? Image.file(
-                                File(imageUrl),
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return const Icon(Icons.error, color: Colors.red);
-                                },
-                              )
-                                  : Image.network(
-                                imageUrl,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return const Icon(Icons.error, color: Colors.red);
-                                },
-                              ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: CachedImageWidget(
+                              imageUrl: net,
+                              localPath: local, // ✅ مهم جداً للأوفلاين
+                              fit: BoxFit.cover,
+                              placeholder: const Center(child: CircularProgressIndicator()),
+                              errorWidget: const Icon(Icons.error, color: Colors.red),
                             ),
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.all(8.0),
+                          padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: admin!.backgroundColor.isNotEmpty
-                                ? HexColor(admin!.backgroundColor)
-                                : Colors.black,
+                            color: _safeHex(admin?.backgroundColor, fallback: Colors.black),
                             borderRadius: const BorderRadius.only(
                               bottomLeft: Radius.circular(20),
                               bottomRight: Radius.circular(20),
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: admin!.color.isNotEmpty ? HexColor(admin!.color) : Colors.black,
-                                blurRadius: 4,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
                           ),
                           child: Text(
-                            controller.selectedLanguage.value == 'AR'
-                                ? item.nameAr
-                                : item.nameEn,
+                            title,
                             textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: isTablet ? 18 : 16,
                               fontWeight: FontWeight.bold,
-                              fontFamily: controller.fontName.value.isNotEmpty
+                              fontFamily: controller.fontName.value.trim().isNotEmpty
                                   ? controller.fontName.value
                                   : 'Roboto',
                               color: Colors.black,
@@ -317,35 +190,83 @@ class ItemScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-
                 );
               },
             ),
           ],
         );
-      }),); // نهاية Obx
-
+      }),
+    );
   }
 
-  void _showImageDialog(BuildContext context,
-      String imagePath,
-      String itemNameEn,
-      String itemNameAr,
-      String? price,
-      String selectedLanguage,
-      String? descriptionAr,
-      String? descriptionEn) {
-    final admin = homeController.adminData.value;
+  Widget _buildSmallLogo(dynamic admin) {
+    final local = homeController.logoPath.value;
+    if (local.isNotEmpty && File(local).existsSync()) {
+      return ClipOval(
+        child: Image.file(
+          File(local),
+          width: 44,
+          height: 44,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => const Icon(Icons.error, color: Colors.red),
+        ),
+      );
+    }
 
-    descriptionEn = descriptionEn?.isNotEmpty ?? false ? descriptionEn : "";
-    descriptionAr = descriptionAr?.isNotEmpty ?? false ? descriptionAr : "";
+    final logoNet = (admin?.logo ?? '').toString();
+    final fallback = "https://api.menu.sy/storage/Admin/admin/Profile/83544570925am.jpg";
+    final url = logoNet.isNotEmpty ? "$_storageBase$logoNet" : fallback;
+
+    return ClipOval(
+      child: Image.network(
+        url,
+        width: 44,
+        height: 44,
+        fit: BoxFit.cover,
+        loadingBuilder: (_, child, p) =>
+        p == null ? child : const Center(child: CircularProgressIndicator()),
+        errorBuilder: (_, __, ___) => const Icon(Icons.error, color: Colors.red),
+      ),
+    );
+  }
+
+  Widget _buildBackground(dynamic admin) {
+    final bgColor = _safeHex(admin?.backgroundColor, fallback: Colors.white);
+
+    final local = homeController.backgroundImageItemPath.value;
+    if (local.isNotEmpty && File(local).existsSync()) {
+      return Image.file(File(local), fit: BoxFit.cover);
+    }
+
+    final net = (admin?.backgroundImageItem ?? '').toString();
+    if (net.isNotEmpty) {
+      return Image.network(
+        "$_storageBase$net",
+        fit: BoxFit.cover,
+        loadingBuilder: (_, child, p) =>
+        p == null ? child : const Center(child: CircularProgressIndicator()),
+        errorBuilder: (_, __, ___) => Container(color: bgColor),
+      );
+    }
+
+    return Container(color: bgColor);
+  }
+
+  void _showItemDialog(
+      BuildContext context, {
+        required String imagePath,
+        required String title,
+        required String description,
+        required String price,
+        required String adminFont,
+      })
+  {
+    final isTablet = MediaQuery.sizeOf(context).width > 600;
+    final h = MediaQuery.sizeOf(context).height;
 
     showDialog(
       context: context,
-      builder: (context) {
-        final isTablet = MediaQuery.of(context).size.width > 600;
-        final screenHeight = MediaQuery.of(context).size.height;
-
+      builder: (_) {
         return Dialog(
           backgroundColor: Colors.transparent,
           child: Stack(
@@ -353,98 +274,70 @@ class ItemScreen extends StatelessWidget {
               Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // عرض الصورة بناءً على المسار
-                    imagePath.startsWith('/') && File(imagePath).existsSync()
-                        ? ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.file(
-                        File(imagePath),
-                        width: double.infinity,
-                        height: screenHeight * 0.3,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) {
-                          return const Icon(
-                            Icons.error,
-                            color: Colors.red,
-                          );
-                        },
+                    if (imagePath.trim().isNotEmpty)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          height: h * 0.30,
+                          width: double.infinity,
+                          child: InteractiveViewer(
+                            panEnabled: true,        // تحريك الصورة
+                            scaleEnabled: true,      // تكبير/تصغير
+                            minScale: 1.0,
+                            maxScale: 5.0,           // درجة التكبير
+                            child: (imagePath.startsWith('/') && File(imagePath).existsSync())
+                                ? Image.file(
+                              File(imagePath),
+                              fit: BoxFit.contain,
+                            )
+                                : Image.network(
+                              imagePath,
+                              fit: BoxFit.contain,
+                              loadingBuilder: (_, child, p) =>
+                              p == null
+                                  ? child
+                                  : const Center(child: CircularProgressIndicator()),
+                            ),
+                          ),
+                        ),
                       ),
-                    )
-                        : ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.network(
-                        imagePath,
-                        width: double.infinity,
-                        height: screenHeight * 0.3,
-                        fit: BoxFit.contain,
-                        loadingBuilder: (context, child, loadingProgress) {
-                          if (loadingProgress == null) return child;
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
-                        },
-                        errorBuilder: (context, error, stackTrace) {
-                          return const Icon(
-                            Icons.error,
-                            color: Colors.red,
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 10),
 
-                    // اسم العنصر
+                    const SizedBox(height: 12),
                     Text(
-                      selectedLanguage == 'AR' ? itemNameAr : itemNameEn,
+                      title,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: isTablet ? 24 : 18,
+                        fontSize: isTablet ? 22 : 18,
                         fontWeight: FontWeight.bold,
-                        fontFamily: admin!.font.isNotEmpty
-                            ? admin.font
-                            : 'Roboto',
+                        fontFamily: adminFont,
                       ),
-                      textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 10),
-
-                    Text(
-                      selectedLanguage == 'AR' ? descriptionAr! : descriptionEn!,
-                      style: TextStyle(
-                        fontSize: isTablet ? 20 : 16,
-                        color: Colors.grey[700],
-                        fontFamily: admin!.font.isNotEmpty
-                            ? admin.font
-                            : 'Roboto',
+                    if (description.trim().isNotEmpty)
+                      Text(
+                        description,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: isTablet ? 18 : 14,
+                          color: Colors.grey[700],
+                          fontFamily: adminFont,
+                        ),
                       ),
-                      textAlign: TextAlign.center,
-                    ),
                     const SizedBox(height: 10),
-
-                    // السعر أو رسالة السعر غير متوفر
-                    if (price != null && price.isNotEmpty)
+                    if (price.trim().isNotEmpty)
                       Text(
                         "$price S.P",
                         style: TextStyle(
-                          fontSize: isTablet ? 20 : 16,
+                          fontSize: isTablet ? 18 : 14,
                           color: Colors.green,
                           fontWeight: FontWeight.bold,
-                          fontFamily: admin!.font.isNotEmpty
-                              ? admin.font
-                              : 'Roboto',
-                        ),
-                      )
-                    else
-                      const Text(
-                        "",
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.red,
+                          fontFamily: adminFont,
                         ),
                       ),
                   ],
@@ -455,9 +348,7 @@ class ItemScreen extends StatelessWidget {
                 right: 0,
                 child: IconButton(
                   icon: const Icon(Icons.close, color: Colors.black),
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                  },
+                  onPressed: () => Navigator.of(context).pop(),
                 ),
               ),
             ],
@@ -467,64 +358,12 @@ class ItemScreen extends StatelessWidget {
     );
   }
 
-
-
-
+  Color _safeHex(String? hex, {required Color fallback}) {
+    if (hex == null || hex.trim().isEmpty) return fallback;
+    try {
+      return HexColor(hex);
+    } catch (_) {
+      return fallback;
+    }
+  }
 }
-
-
-  // Color _getValidColor(String? colorString) {
-  //   try {
-  //     if (colorString == null || colorString.isEmpty) {
-  //       throw Exception("Color string is null or empty");
-  //     }
-  //     if (colorString.startsWith("#")) {
-  //       colorString = colorString.replaceFirst("#", "");
-  //     }
-  //     return Color(int.parse(colorString, radix: 16) + 0xFF000000);
-  //   } catch (e) {
-  //     print("Invalid color format: $colorString");
-  //     return Colors.amber;
-  //   }
-  // }
-
-
-
-
-
-// void _showItemSearchDialog(BuildContext context) {
-//   final TextEditingController searchController = TextEditingController();
-//   showDialog(
-//     context: context,
-//     builder: (BuildContext context) {
-//       return AlertDialog(
-//         title: const Text("Search by Item Name"),
-//         content: TextField(
-//           controller: searchController,
-//           decoration: const InputDecoration(
-//             hintText: "Enter item name",
-//             border: OutlineInputBorder(),
-//           ),
-//         ),
-//         actions: [
-//           TextButton(
-//             onPressed: () {
-//               Navigator.of(context).pop(); // إغلاق مربع الحوار
-//             },
-//             child: const Text("Cancel"),
-//           ),
-//           TextButton(
-//             onPressed: () {
-//               final query = searchController.text.trim();
-//               if (query.isNotEmpty) {
-//                 _performItemSearch(query); // تنفيذ البحث عن العنصر
-//                 Navigator.of(context).pop(); // إغلاق مربع الحوار
-//               }
-//             },
-//             child: const Text("Search"),
-//           ),
-//         ],
-//       );
-//     },
-//   );
-// }

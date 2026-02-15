@@ -24,6 +24,9 @@ class RatingPage extends StatelessWidget {
             ? HexColor(admin!.color)
             : Colors.amber.shade100,
         elevation: 0,
+        iconTheme: const IconThemeData(
+          color: Colors.white,
+        ),
         title: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween, // ضبط المسافات بين العناصر
           children: [
@@ -82,8 +85,8 @@ class RatingPage extends StatelessWidget {
                   style: TextStyle(
                     fontSize: isTablet ? 20 : 16,
                     fontWeight: FontWeight.bold,
-                    fontFamily: homeController.fontName.value.isNotEmpty
-                        ? homeController.fontName.value
+                    fontFamily: admin!.font.isNotEmpty
+                        ? admin.font
                         : 'Roboto',
                     color: admin?.backgroundColor.isNotEmpty == true
                         ? HexColor(admin!.backgroundColor)
@@ -163,8 +166,8 @@ class RatingPage extends StatelessWidget {
                 style: TextStyle(
                   fontSize: isTablet ? 30 : 24,
                   fontWeight: FontWeight.bold,
-                  fontFamily: homeController.fontName.value.isNotEmpty
-                      ? homeController.fontName.value
+                  fontFamily: admin!.font.isNotEmpty
+                      ? admin.font
                       : 'Roboto',
                   color: admin?.color.isNotEmpty == true
                       ? HexColor(admin!.color)
@@ -278,8 +281,8 @@ class RatingPage extends StatelessWidget {
                     style: TextStyle(
                       fontSize: isTablet ? 20 : 16,
                       fontWeight: FontWeight.bold,
-                      fontFamily: homeController.fontName.value.isNotEmpty
-                          ? homeController.fontName.value
+                      fontFamily: admin!.font.isNotEmpty
+                          ?admin.font
                           : 'Roboto',
                       color: admin?.backgroundColor.isNotEmpty == true
                           ? HexColor(admin!.backgroundColor)
@@ -404,8 +407,8 @@ class RatingPage extends StatelessWidget {
                             style: TextStyle(
                               fontSize: isTablet ? 20 : 16,
                               fontWeight: FontWeight.bold,
-                              fontFamily: homeController.fontName.value.isNotEmpty
-                                  ? homeController.fontName.value
+                              fontFamily: admin!.font.isNotEmpty
+                                  ? admin.font
                                   : 'Roboto',
                               color: admin?.backgroundColor.isNotEmpty == true
                                   ? HexColor(admin!.backgroundColor)

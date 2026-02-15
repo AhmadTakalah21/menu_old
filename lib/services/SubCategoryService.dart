@@ -1,35 +1,49 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+
+import '../Configuration/app_config.dart';
+import '../Configuration/app_locale.dart';
 import '../models/SubCategoryResponse.dart';
 
 class SubCategoryService {
-  final String _baseUrl = 'https://api.menu.sy';
-  final String language;
+  SubCategoryService({http.Client? client}) : _client = client ?? http.Client();
+  final http.Client _client;
 
-  // تمرير اللغة عند إنشاء الكائن
-  SubCategoryService(this.language);
+  Uri _uri(String path, Map<String, String> query) {
+    // AppConfig.baseUrl = https://menu.sy/user_api
+    final base = Uri.parse(AppConfig.baseUrl);
+    return base.replace(
+      path: base.path.endsWith('/')
+          ? '${base.path}${path.replaceFirst('/', '')}'
+          : '${base.path}${path.startsWith('/') ? path : '/$path'}',
+      queryParameters: query,
+    );
+  }
 
-  Future<SubCategoryResponse> fetchSubCategories(int masterId) async {
-    final url = Uri.parse('$_baseUrl/user_api/show_master_categories?masterId=$masterId');
-    print("API URL: $url"); // طباعة الرابط
+  Future<SubCategoryResponse?> fetchSubCategories({required int masterId}) async {
+    if (masterId <= 0) return null;
+
+    final url = _uri('/show_master_categories', {
+      'masterId': masterId.toString(),
+    });
+
     try {
-      final response = await http.get(
+      final response = await _client
+          .get(
         url,
         headers: {
           'Accept': 'application/json',
-          'language': language,
+          'language': AppLocale.language.value, // ✅ لغة موحدة
         },
-      );
-      print("API Response: ${response.body}");
+      )
+          .timeout(const Duration(seconds: 12));
 
-      if (response.statusCode == 200) {
-        final jsonResponse = json.decode(response.body);
-        return SubCategoryResponse.fromJson(jsonResponse);
-      } else {
-        throw Exception('Failed to load subcategories: ${response.statusCode}');
-      }
-    } catch (error) {
-      throw Exception('Error fetching subcategories: $error');
+      if (response.statusCode != 200) return null;
+
+      final jsonResponse = json.decode(response.body);
+      return SubCategoryResponse.fromJson(jsonResponse);
+    } catch (_) {
+      return null;
     }
   }
 }

@@ -1,356 +1,255 @@
 import 'dart:convert';
-import 'dart:io';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../Configuration/app_config.dart';
 import '../models/admin_model.dart';
-import 'package:http/http.dart' as http;
 import '../services/admin_service.dart';
 
 class HomeController extends GetxController {
-  var adminData = Rxn<AdminModel>();
-  var isLoading = true.obs;
-  var isOfflineMode = false.obs;
-
-  var logoHomePagePath = ''.obs;
-  var logoPath = ''.obs;
-
-  var coverPath = ''.obs;
-  var backgroundPath = ''.obs;
-  var backgroundImageCategoryPath = ''.obs;
-  var backgroundImageSubPath = ''.obs;
-  var backgroundImageItemPath = ''.obs;
-
-  var fontName = ''.obs;
-  var fontColor = ''.obs;
-  var backgroundColor = ''.obs;
-
   final logger = Logger();
+  final _service = AdminService();
+
+  final adminData = Rxn<AdminModel>();
+  final isLoading = true.obs;
+  final isOfflineMode = false.obs;
+
+  /// ✅ paths (من CacheManager)
+  final logoHomePagePath = ''.obs;
+  final logoPath = ''.obs;
+  final coverPath = ''.obs;
+
+  final backgroundPath = ''.obs;
+  final backgroundImageCategoryPath = ''.obs;
+  final backgroundImageSubPath = ''.obs;
+  final backgroundImageItemPath = ''.obs;
+
+  /// مدة صلاحية الكاش (مثلاً 6 ساعات)
+  final Duration cacheTtl = const Duration(hours: 6);
+
+  Worker? _adminNameWorker;
+
+  // ✅ مفاتيح حسب اسم المطعم (حتى لا تختلط بيانات مطعم مع آخر)
+  String _keyAdminJson(String admin) => 'adminData_$admin';
+  String _keyAdminCacheTime(String admin) => 'adminData_cached_at_$admin';
 
   @override
-  Future<void> onInit() async {
+  void onInit() {
     super.onInit();
 
-    print("🟢 HomeController Initialized");
-
-    ever(AppConfig.adminName, (newName) async {
-      print("🔄 تم تغيير اسم المطعم إلى: $newName");
-
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('adminData');
-      await prefs.setString('adminName', newName.toString());
-
-      // ✅ حذف كل البيانات المؤقتة عند تغيير اسم المطعم
-      await clearCachedData();
-
-      print("💾 تم مسح الكاش بالكامل، الآن سيتم تحميل بيانات المطعم الجديدة: $newName");
-
-      await fetchAdminData();
-      update();
+    // راقب تغيير adminName (لو تغيّر بأي مكان)
+    _adminNameWorker = ever<String>(AppConfig.adminName, (newName) async {
+      await _onAdminNameChanged(newName);
     });
 
-    checkAndLoadAdminData();
+    _bootstrap();
   }
 
-  Future<void> checkAndLoadAdminData() async {
-    isLoading(true);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final savedAdminName = prefs.getString('adminName') ?? '';
-      AppConfig.updateAdminName(savedAdminName);
+  @override
+  void onClose() {
+    _adminNameWorker?.dispose();
+    super.onClose();
+  }
 
-      bool isConnected = await isConnectedToInternet();
-      if (isConnected) {
-        print("🌐 Connected to the internet. Fetching admin data.");
-        await fetchAdminData();
-        isOfflineMode(false);
-      } else {
-        print("📴 No internet connection. Loading admin data from local storage.");
-        await loadLocalAdminData();
-        isOfflineMode(true);
-      }
-    } catch (e) {
-      print("❗ Error in checkAndLoadAdminData: $e");
-      await loadLocalAdminData();
-      isOfflineMode(true);
+  Future<void> _bootstrap() async {
+    // ✅ لا تقرأ adminName هنا إذا أنت تتحكم به من main يدوياً
+    // فقط اعرض الكاش بسرعة ثم حدث
+    await _loadLocalAdminData();
+    await refreshData();
+  }
+
+  // =========================================================
+  // ✅ تغيير المطعم وإعادة التحميل فوراً (استدعها إذا عندك شاشة تغيير مطعم)
+  // =========================================================
+  Future<void> changeAdminAndReload(String newAdminName) async {
+    final name = newAdminName.trim();
+    if (name.isEmpty) return;
+
+    // أوقف Worker مؤقتاً حتى لا يصير double refresh
+    _adminNameWorker?.dispose();
+    _adminNameWorker = null;
+
+    try {
+      await AppConfig.updateAdminName(name);
+
+      // صفّر الواجهة
+      adminData.value = null;
+      _resetImagePaths();
+
+      // اجلب بيانات جديدة فوراً
+      await refreshData(force: true);
     } finally {
-      isLoading(false);
+      _adminNameWorker = ever<String>(AppConfig.adminName, (newName) async {
+        await _onAdminNameChanged(newName);
+      });
     }
+  }
+
+  Future<void> _onAdminNameChanged(String newName) async {
+    final name = newName.trim();
+    if (name.isEmpty) return;
+
+    // ✅ لا تمسح كاش كل التطبيق (حتى لا تقتل offline)
+    adminData.value = null;
+    _resetImagePaths();
+
+    await refreshData(force: true);
+  }
+
+  void _resetImagePaths() {
+    logoPath.value = '';
+    logoHomePagePath.value = '';
+    coverPath.value = '';
+    backgroundPath.value = '';
+    backgroundImageCategoryPath.value = '';
+    backgroundImageSubPath.value = '';
+    backgroundImageItemPath.value = '';
   }
 
   Future<bool> isConnectedToInternet() async {
     try {
-      var connectivityResult = await Connectivity().checkConnectivity();
-      if (connectivityResult == ConnectivityResult.none) {
-        return false;
-      }
-      final result = await InternetAddress.lookup('example.com');
-      return result.isNotEmpty && result[0].rawAddress.isNotEmpty;
-    } catch (e) {
-      print("⚠️ Error checking internet connection: $e");
+      final r = await Connectivity().checkConnectivity();
+      return r != ConnectivityResult.none;
+    } catch (_) {
       return false;
     }
   }
 
-  Future<void> fetchAdminData() async {
+  String completeUrl(String url) {
+    final u = url.trim();
+    if (u.isEmpty) return '';
+    if (u.startsWith('http')) return u;
+    final fixed = u.startsWith('/') ? u : '/$u';
+    return 'https://api.menu.sy/storage$fixed';
+  }
+
+  Future<String> _cacheImageAndGetPath(String rawUrl) async {
+    final url = completeUrl(rawUrl);
+    if (url.isEmpty) return '';
     try {
-      final adminService = AdminService(language: 'en');
-      final adminDataResult = await adminService.fetchAdminData();
-
-      if (adminDataResult != null) {
-        adminData.value = adminDataResult;
-        final directory = await getApplicationDocumentsDirectory();
-
-        // ✅ تحميل الشعار والغلاف
-        // ✅ تحميل الشعار العام
-        logoPath.value = adminDataResult.logo.isNotEmpty
-            ? await downloadAndSaveImage(completeUrl(adminDataResult.logo), '${directory.path}/logo.png') ?? ''
-            : '';
-
-
-        // ✅ تحميل الشعار للصفحة الرئيسية
-        String logoHomePagePath = adminDataResult.logoHomePage.isNotEmpty
-            ? await downloadAndSaveImage(completeUrl(adminDataResult.logoHomePage), '${directory.path}/logo_home_page.png') ?? ''
-            : '';
-        this.logoHomePagePath.value = logoHomePagePath.isNotEmpty ? logoHomePagePath : this.logoHomePagePath.value;
-
-
-        coverPath.value = adminDataResult.cover.isNotEmpty
-            ? await downloadAndSaveImage(completeUrl(adminDataResult.cover), '${directory.path}/cover.png') ?? ''
-            : '';
-
-        // ✅ تحميل الخلفيات فقط إذا كانت متاحة
-        backgroundPath.value = (adminDataResult.backgroundImageHomePage?.isNotEmpty ?? false)
-            ? await _downloadBackgroundImage(adminDataResult.backgroundImageHomePage, 'background_home') ?? ''
-            : '';
-
-        backgroundImageCategoryPath.value = (adminDataResult.backgroundImageCategory?.isNotEmpty ?? false)
-            ? await _downloadBackgroundImage(adminDataResult.backgroundImageCategory, 'background_category') ?? ''
-            : '';
-
-        backgroundImageSubPath.value = (adminDataResult.backgroundImageSub?.isNotEmpty ?? false)
-            ? await _downloadBackgroundImage(adminDataResult.backgroundImageSub, 'background_sub') ?? ''
-            : '';
-
-        backgroundImageItemPath.value = (adminDataResult.backgroundImageItem?.isNotEmpty ?? false)
-            ? await _downloadBackgroundImage(adminDataResult.backgroundImageItem, 'background_item') ?? ''
-            : '';
-
-
-
-        // ✅ حفظ البيانات الجديدة محليًا
-        await saveLocalAdminData(adminDataResult);
-
-        update();
-      } else {
-        print("❗ No data received from server. Loading local data.");
-        await loadLocalAdminData();
-      }
-    } catch (e) {
-      print("❗ Error fetching admin data: $e");
-      await loadLocalAdminData();
+      final file = await DefaultCacheManager().getSingleFile(url);
+      return file.path;
+    } catch (_) {
+      return '';
     }
   }
 
-
-
-
-
-
-  String _getImageExtension(String url) {
-    final uri = Uri.parse(url);
-    final segments = uri.pathSegments;
-    if (segments.isNotEmpty) {
-      final lastSegment = segments.last;
-      if (lastSegment.contains('.')) {
-        return lastSegment.substring(lastSegment.lastIndexOf('.'));
-      }
-    }
-    return '.jpg'; // ✅ الافتراضي JPG إذا لم يتم العثور على امتداد
+  bool _isCacheFresh(DateTime? cachedAt) {
+    if (cachedAt == null) return false;
+    return DateTime.now().difference(cachedAt) < cacheTtl;
   }
 
-
-
-  Future<String?> _downloadBackgroundImage(String? url, String fileName) async {
-    if (url == null || url.isEmpty) return null;
-
-    final fullUrl = completeUrl(url);
-    final extension = _getImageExtension(fullUrl);
-    final directory = await getApplicationDocumentsDirectory();
-    final filePath = '${directory.path}/$fileName$extension';
-
-    final downloadedPath = await downloadAndSaveImage(fullUrl, filePath);
-    return downloadedPath;
-  }
-
-  Future<void> saveImagePathToCache(String key, String path) async {
+  Future<DateTime?> _getCachedAt(String adminName) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(key, path);
+    final ms = prefs.getInt(_keyAdminCacheTime(adminName));
+    if (ms == null) return null;
+    return DateTime.fromMillisecondsSinceEpoch(ms);
   }
 
-  Future<String?> getImagePathFromCache(String key) async {
+  Future<void> _setCachedAtNow(String adminName) async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(key);
+    await prefs.setInt(_keyAdminCacheTime(adminName), DateTime.now().millisecondsSinceEpoch);
   }
 
-
-  Future<void> clearCachedData() async {
+  // =========================================================
+  // ✅ refreshData
+  // =========================================================
+  Future<void> refreshData({bool force = false}) async {
+    isLoading(true);
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final files = directory.listSync();
+      final adminName = AppConfig.adminName.value.trim();
+      if (adminName.isEmpty) return;
 
-      for (var file in files) {
-        if (file is File) {
-          await file.delete();
+      final hasInternet = await isConnectedToInternet();
+
+      if (!hasInternet) {
+        isOfflineMode(true);
+        await _loadLocalAdminData(); // من نفس المطعم
+        return;
+      }
+
+      isOfflineMode(false);
+
+      if (!force) {
+        final cachedAt = await _getCachedAt(adminName);
+        if (_isCacheFresh(cachedAt)) {
+          await _loadLocalAdminData();
+          await _fetchAdminDataFromServerAndCache();
+          return;
         }
       }
 
-      print("🗑️ جميع البيانات والصور المخزنة مؤقتًا تم حذفها بالكامل.");
-
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.clear();
-
-      // ✅ إعادة تعيين قيم الخلفيات إلى فراغ
-      logoPath.value = '';
-      logoHomePagePath.value = '';
-      coverPath.value = '';
-      backgroundPath.value = '';
-      backgroundImageCategoryPath.value = '';
-      backgroundImageSubPath.value = '';
-      backgroundImageItemPath.value = '';
-
-      print("🔄 تمت إعادة ضبط جميع البيانات، وسيتم تحميل صور جديدة بعد ذلك.");
+      await _fetchAdminDataFromServerAndCache();
     } catch (e) {
-      print("❗ خطأ أثناء مسح بيانات الكاش: $e");
-    }
-  }
-
-
-
-
-
-
-  String completeUrl(String url) {
-    return url.startsWith('http') ? url : 'https://api.menu.sy/storage$url';
-  }
-
-  Future<String?> downloadAndSaveImage(String url, String filePath) async {
-    try {
-      if (url.isEmpty || url == "https://api.menu.sy/storage") {
-        print("🚫 Invalid URL, skipping download.");
-        return null; // ✅ إذا كان الرابط فارغًا، لا تحفظ أي شيء
-      }
-
-      final file = File(filePath);
-
-      // ✅ حذف الصورة القديمة قبل تحميل الجديدة
-      if (file.existsSync()) {
-        await file.delete();
-        print("🗑️ Deleted old image: $filePath");
-      }
-
-      final response = await http.get(Uri.parse(url));
-      if (response.statusCode == 200) {
-        await file.writeAsBytes(response.bodyBytes);
-        print("✅ Image saved at: $filePath");
-        return filePath;
-      } else {
-        print("❗ Failed to download image: Status Code ${response.statusCode}");
-        return null;
-      }
-    } catch (e) {
-      print("❗ Error downloading or saving image: $e");
-      return null;
-    }
-  }
-
-
-
-
-
-
-  Future<void> loadLocalAdminData() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final adminJson = prefs.getString('adminData');
-
-      if (adminJson != null) {
-        final localData = AdminModel.fromJson(json.decode(adminJson));
-        adminData.value = localData;
-        final directory = await getApplicationDocumentsDirectory();
-
-        // ✅ تحميل الصور أو حذفها إذا لم تكن متاحة
-        logoPath.value = File('${directory.path}/logo.png').existsSync() && localData.logo.isNotEmpty
-            ? '${directory.path}/logo.png' : '';
-
-        logoHomePagePath.value = File('${directory.path}/logo_home_page.png').existsSync() && localData.logoHomePage.isNotEmpty
-            ? '${directory.path}/logo_home_page.png' : '';
-
-        coverPath.value = File('${directory.path}/cover.png').existsSync() && localData.cover.isNotEmpty
-            ? '${directory.path}/cover.png' : '';
-
-        backgroundPath.value = File('${directory.path}/background_home.jpg').existsSync() && (localData.backgroundImageHomePage?.isNotEmpty ?? false)
-            ? '${directory.path}/background_home.jpg'
-            : '';
-
-        backgroundImageCategoryPath.value = File('${directory.path}/background_category.jpg').existsSync() && (localData.backgroundImageCategory?.isNotEmpty ?? false)
-            ? '${directory.path}/background_category.jpg'
-            : '';
-
-        backgroundImageSubPath.value = File('${directory.path}/background_sub.jpg').existsSync() && (localData.backgroundImageSub?.isNotEmpty ?? false)
-            ? '${directory.path}/background_sub.jpg'
-            : '';
-
-        backgroundImageItemPath.value = File('${directory.path}/background_item.jpg').existsSync() && (localData.backgroundImageItem?.isNotEmpty ?? false)
-            ? '${directory.path}/background_item.jpg'
-            : '';
-
-
-        print("📂 Admin data and backgrounds loaded from local storage.");
-      } else {
-        print("❗ No admin data found in local storage.");
-
-        // ✅ إذا لم يكن هناك بيانات محلية، تأكد أن الخلفيات فارغة
-        await clearCachedData();
-      }
-    } catch (e) {
-      print("❗ Error loading admin data: $e");
-    }
-  }
-
-
-
-
-
-
-  Future<void> saveLocalAdminData(AdminModel data) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('adminData', json.encode(data.toJson()));
-      print("💾 Admin data saved locally.");
-    } catch (e) {
-      print("❗ Error saving admin data locally: $e");
-    }
-  }
-  Future<void> refreshData() async {
-    try {
-      isLoading(true);
-      if (await isConnectedToInternet()) {
-        await fetchAdminData();
-        isOfflineMode(false);
-      } else {
-        await loadLocalAdminData();
-        isOfflineMode(true);
-      }
-    } catch (e) {
-      print("❗ Error refreshing data: $e");
-      await loadLocalAdminData();
+      isOfflineMode(true);
+      await _loadLocalAdminData();
+      logger.w("refreshData error: $e");
     } finally {
       isLoading(false);
     }
   }
 
+  Future<void> _fetchAdminDataFromServerAndCache() async {
+    final name = AppConfig.adminName.value.trim();
+    if (name.isEmpty) return;
+
+    final result = await _service.fetchAdminData(adminName: name);
+    if (result == null) {
+      await _loadLocalAdminData();
+      return;
+    }
+
+    adminData.value = result;
+
+    // صور الأدمن
+    logoPath.value = await _cacheImageAndGetPath(result.logo);
+    logoHomePagePath.value = await _cacheImageAndGetPath(result.logoHomePage);
+    coverPath.value = await _cacheImageAndGetPath(result.cover);
+
+    backgroundPath.value = await _cacheImageAndGetPath(result.backgroundImageHomePage ?? '');
+    backgroundImageCategoryPath.value = await _cacheImageAndGetPath(result.backgroundImageCategory ?? '');
+    backgroundImageSubPath.value = await _cacheImageAndGetPath(result.backgroundImageSub ?? '');
+    backgroundImageItemPath.value = await _cacheImageAndGetPath(result.backgroundImageItem ?? '');
+
+    await _saveLocalAdminData(result);
+    await _setCachedAtNow(name);
+  }
+
+  Future<void> _saveLocalAdminData(AdminModel data) async {
+    final prefs = await SharedPreferences.getInstance();
+    final adminName = AppConfig.adminName.value.trim();
+    if (adminName.isEmpty) return;
+
+    await prefs.setString(_keyAdminJson(adminName), json.encode(data.toJson()));
+  }
+
+  Future<void> _loadLocalAdminData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final adminName = AppConfig.adminName.value.trim();
+      if (adminName.isEmpty) return;
+
+      final adminJson = prefs.getString(_keyAdminJson(adminName));
+      if (adminJson == null || adminJson.trim().isEmpty) return;
+
+      final local = AdminModel.fromJson(json.decode(adminJson));
+      adminData.value = local;
+
+      // رجّع paths من كاش الصور
+      logoPath.value = await _cacheImageAndGetPath(local.logo);
+      logoHomePagePath.value = await _cacheImageAndGetPath(local.logoHomePage);
+      coverPath.value = await _cacheImageAndGetPath(local.cover);
+
+      backgroundPath.value = await _cacheImageAndGetPath(local.backgroundImageHomePage ?? '');
+      backgroundImageCategoryPath.value = await _cacheImageAndGetPath(local.backgroundImageCategory ?? '');
+      backgroundImageSubPath.value = await _cacheImageAndGetPath(local.backgroundImageSub ?? '');
+      backgroundImageItemPath.value = await _cacheImageAndGetPath(local.backgroundImageItem ?? '');
+    } catch (e) {
+      logger.w("loadLocalAdminData error: $e");
+    }
+  }
 }

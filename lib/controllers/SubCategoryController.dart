@@ -1,208 +1,249 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../Configuration/app_locale.dart';
 import '../models/Admin_model.dart';
 import '../models/SubCategoryResponse.dart';
 import '../services/SubCategoryService.dart';
 import '../controllers/home_controller.dart';
 
 class SubCategoryController extends GetxController {
+  SubCategoryController({SubCategoryService? service})
+      : _service = service ?? SubCategoryService();
+
+  final SubCategoryService _service;
+
   final isLoading = true.obs;
   final subCategories = <SubCategory>[].obs;
-  final errorMessage = ''.obs;
+  final errorMessage = RxnString();
+
   final backgroundColor = ''.obs;
   final fontColor = ''.obs;
   final fontName = ''.obs;
-  final currentLanguage = 'en'.obs; // تعيين اللغة الافتراضية
-  final selectedLanguage = 'en'.obs;
 
   late final int masterId;
   late final AdminModel adminModel;
+
   final HomeController homeController = Get.find<HomeController>();
+
+  // ✅ مفاتيح الكاش
+  static const _kSubcategoriesData = 'subcategoriesData_v1'; // خليه versioned
+  static const _kSubcategoriesUpdatedAt = 'subcategoriesUpdatedAt_v1';
+
+  String get _storageBase => 'https://api.menu.sy/storage';
 
   @override
   void onInit() {
     super.onInit();
-    final arguments = Get.arguments ?? {};
-    adminModel = AdminModel.fromJson(arguments['adminModel'] ?? {});    masterId = arguments['masterId'] ?? 0;
 
-    // إعداد القيم الافتراضية
-    backgroundColor.value = adminModel.backgroundColor ?? '#FFFFFF';
-    fontColor.value = adminModel.fColorSub ?? '#000000';
-    fontName.value = adminModel.font ?? 'DefaultFont';
+    final args = Get.arguments;
 
-    if (masterId != 0) {
-      initializeData();
+    // ✅ 1) args ممكن يكون null أو مش Map
+    final Map<String, dynamic> mapArgs =
+    (args is Map) ? Map<String, dynamic>.from(args) : <String, dynamic>{};
+
+    // ✅ 2) adminModel: تحويل آمن من Map<dynamic,dynamic> إلى Map<String,dynamic>
+    final dynamic rawAdmin = mapArgs['adminModel'];
+
+    if (rawAdmin is AdminModel) {
+      adminModel = rawAdmin;
+    } else if (rawAdmin is Map) {
+      adminModel = AdminModel.fromJson(Map<String, dynamic>.from(rawAdmin));
     } else {
+      adminModel = AdminModel.fromJson(<String, dynamic>{});
+    }
+
+    // ✅ 3) masterId: تحويل آمن (قد يأتي String أو int أو null)
+    final dynamic rawMasterId = mapArgs['masterId'];
+    masterId = int.tryParse(rawMasterId?.toString() ?? '') ?? 0;
+
+    backgroundColor.value = (adminModel.backgroundColor ?? '#FFFFFF').toString();
+    fontColor.value = (adminModel.fColorSub ?? '#000000').toString();
+    fontName.value = (adminModel.font ?? 'Roboto').toString();
+
+    if (masterId <= 0) {
       errorMessage.value = 'Master ID is missing';
       isLoading.value = false;
+      return;
     }
+
+    // ✅ لا تعمل ever داخل onInit بدون حفظ الـworker (حتى لا يتكرر)
+    ever(AppLocale.language, (_) => initializeData());
+
+    initializeData();
   }
 
-  Future<void> initializeData() async {
-    try {
-      isLoading(true);
-      errorMessage('');
 
-      bool isConnected = await homeController.isConnectedToInternet();
+  Future<void> initializeData() async {
+    isLoading(true);
+    errorMessage.value = null;
+
+    try {
+      final isConnected = await homeController.isConnectedToInternet();
+
       if (isConnected) {
-        await fetchSubCategoriesFromServer();
+        final ok = await _fetchFromServer();
+        if (!ok) {
+          await _loadFromLocal(); // fallback
+        }
       } else {
-        await loadLocalSubcategories();
+        await _loadFromLocal();
       }
     } catch (e) {
-      errorMessage.value = 'Failed to load data: ${e.toString()}';
-      print('Error initializing data: $e');
+      errorMessage.value = 'Failed to load data';
+      await _loadFromLocal();
     } finally {
       isLoading(false);
     }
   }
 
-  Future<void> fetchSubCategoriesFromServer() async {
-    try {
-      print('Fetching subcategories for masterId: $masterId');
-      final response = await SubCategoryService(currentLanguage.value)
-          .fetchSubCategories(masterId);
+  Future<bool> _fetchFromServer() async {
+    final response = await _service.fetchSubCategories(masterId: masterId);
+    if (response == null) return false;
 
-      if (response.data.isEmpty) {
-        print('No subcategories found for masterId: $masterId');
-        return;
-      }
-
-      // تنزيل الصور وتحديث المسارات المحلية
-      for (var subCategory in response.data) {
-        if (subCategory.imageUrl.isNotEmpty) {
-          subCategory.localImagePath = await downloadAndSaveImage(
-            completeUrl(subCategory.imageUrl),
-            'subCategory_${subCategory.id}.png',
-          );
-        }
-      }
-
-      subCategories.assignAll(response.data);
-      await saveLocalSubcategories(response.data);
-      print('Successfully loaded ${response.data.length} subcategories');
-    } catch (e) {
-      errorMessage.value = 'Server error: ${e.toString()}';
-      print('Error fetching subcategories: $e');
-      await loadLocalSubcategories(); // Fallback to local data
+    final list = response.data;
+    if (list.isEmpty) {
+      subCategories.clear();
+      await _saveToLocal([]);
+      return true;
     }
+
+    // ✅ تنزيل الصور محليًا (بدون حذف القديم إذا موجود)
+    for (final s in list) {
+      final img = s.imageUrl.toString();
+      if (img.trim().isEmpty) continue;
+
+      final netUrl = _completeStorageUrl(img);
+      final ext = _getImageExtension(netUrl);
+      final fileName = 'subCategory_${s.id}$ext';
+
+      final localPath = await _downloadAndCacheImage(netUrl, fileName);
+      s.localImagePath = localPath ?? '';
+    }
+
+    subCategories.assignAll(list);
+    await _saveToLocal(list);
+    return true;
   }
 
-  Future<void> saveLocalSubcategories(List<SubCategory> categories) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final Map<String, dynamic> allData = {};
+  Future<void> _saveToLocal(List<SubCategory> list) async {
+    final prefs = await SharedPreferences.getInstance();
 
-      // تحميل البيانات الحالية إذا وجدت
-      final existingData = prefs.getString('subcategoriesData');
-      if (existingData != null) {
-        allData.addAll(json.decode(existingData));
-      }
+    // نخزن Map: { masterId: [..] }
+    final Map<String, dynamic> all = {};
 
-      // تحديث البيانات الحالية
-      allData[masterId.toString()] = categories.map((e) => e.toJson()).toList();
-
-      await prefs.setString('subcategoriesData', json.encode(allData));
-      print('Saved ${categories.length} subcategories locally for masterId: $masterId');
-    } catch (e) {
-      print('Error saving subcategories locally: $e');
+    final existing = prefs.getString(_kSubcategoriesData);
+    if (existing != null && existing.isNotEmpty) {
+      try {
+        all.addAll(json.decode(existing) as Map<String, dynamic>);
+      } catch (_) {}
     }
+
+    all[masterId.toString()] = list.map((e) => e.toJson()).toList();
+    await prefs.setString(_kSubcategoriesData, json.encode(all));
+
+    // updatedAt per masterId
+    final Map<String, dynamic> updated = {};
+    final existingUpdated = prefs.getString(_kSubcategoriesUpdatedAt);
+    if (existingUpdated != null && existingUpdated.isNotEmpty) {
+      try {
+        updated.addAll(json.decode(existingUpdated) as Map<String, dynamic>);
+      } catch (_) {}
+    }
+    updated[masterId.toString()] = DateTime.now().toIso8601String();
+    await prefs.setString(_kSubcategoriesUpdatedAt, json.encode(updated));
   }
 
-  Future<void> loadLocalSubcategories() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final subcategoriesJson = prefs.getString('subcategoriesData');
+  Future<void> _loadFromLocal() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_kSubcategoriesData);
 
-      if (subcategoriesJson == null || subcategoriesJson.isEmpty) {
-        print('No local subcategories data found');
-        return;
-      }
-
-      final allData = Map<String, dynamic>.from(json.decode(subcategoriesJson));
-      final categoriesJson = allData[masterId.toString()];
-
-      if (categoriesJson == null) {
-        print('No subcategories found for masterId: $masterId');
-        return;
-      }
-
-      final localSubcategories = (categoriesJson as List)
-          .map((e) => SubCategory.fromJson(e))
-          .toList();
-
-      // التحقق من وجود الصور المحلية
-      final directory = await getApplicationDocumentsDirectory();
-      for (var subCategory in localSubcategories) {
-        final filePath = '${directory.path}/subCategory_${subCategory.id}.png';
-        subCategory.localImagePath = File(filePath).existsSync() ? filePath : '';
-      }
-
-      subCategories.assignAll(localSubcategories);
-      print('Loaded ${localSubcategories.length} subcategories from local storage');
-    } catch (e) {
-      errorMessage.value = 'Error loading local data';
-      print('Error loading local subcategories: $e');
+    if (raw == null || raw.isEmpty) {
+      subCategories.clear();
+      errorMessage.value ??= 'No local data';
+      return;
     }
+
+    final all = json.decode(raw) as Map<String, dynamic>;
+    final data = all[masterId.toString()];
+
+    if (data == null || data is! List) {
+      subCategories.clear();
+      errorMessage.value ??= 'No local data for this category';
+      return;
+    }
+
+    final list = data
+        .map((e) => SubCategory.fromJson(e as Map<String, dynamic>))
+        .toList();
+
+    // ✅ ربط صور محلية إن وجدت
+    final dir = await getApplicationDocumentsDirectory();
+    for (final s in list) {
+      final img = s.imageUrl.toString();
+      if (img.trim().isEmpty) {
+        s.localImagePath = '';
+        continue;
+      }
+
+      // نفس اسم الملف اللي نخزّنه
+      final netUrl = _completeStorageUrl(img);
+      final ext = _getImageExtension(netUrl);
+      final fileName = 'subCategory_${s.id}$ext';
+      final filePath = '${dir.path}/$fileName';
+
+      s.localImagePath = File(filePath).existsSync() ? filePath : '';
+    }
+
+    subCategories.assignAll(list);
   }
 
-  Future<String> downloadAndSaveImage(String url, String fileName) async {
+  String _completeStorageUrl(String url) {
+    if (url.startsWith('http')) return url;
+    // غالباً API يرجع "/Admin/..." ضمن storage
+    final clean = url.startsWith('/') ? url : '/$url';
+    return '$_storageBase$clean';
+  }
+
+  String _getImageExtension(String url) {
     try {
-      if (url.isEmpty) return '';
+      final uri = Uri.parse(url);
+      final last = uri.pathSegments.isNotEmpty ? uri.pathSegments.last : '';
+      if (last.contains('.')) return last.substring(last.lastIndexOf('.'));
+    } catch (_) {}
+    return '.jpg';
+  }
 
-      final completeUrl = url.startsWith('http')
-          ? url
-          : 'https://api.menu.sy/storage${url.startsWith('/') ? url : '/$url'}';
+  Future<String?> _downloadAndCacheImage(String url, String fileName) async {
+    try {
+      if (url.trim().isEmpty) return null;
 
-      final directory = await getApplicationDocumentsDirectory();
-      final filePath = '${directory.path}/$fileName';
+      final dir = await getApplicationDocumentsDirectory();
+      final file = File('${dir.path}/$fileName');
 
-      if (File(filePath).existsSync()) {
-        return filePath;
-      }
+      // ✅ إذا موجودة مسبقاً لا تعيد تحميل
+      if (file.existsSync()) return file.path;
 
       final httpClient = HttpClient();
       try {
-        final request = await httpClient.getUrl(Uri.parse(completeUrl));
+        final request = await httpClient.getUrl(Uri.parse(url));
         final response = await request.close();
 
-        if (response.statusCode != 200) {
-          throw Exception('Failed to download image: ${response.statusCode}');
-        }
+        if (response.statusCode != 200) return null;
 
-        await response.pipe(File(filePath).openWrite());
-        return filePath;
+        await response.pipe(file.openWrite());
+        return file.path;
       } finally {
-        httpClient.close();
+        httpClient.close(force: true);
       }
-    } catch (e) {
-      print('Error downloading image: $e');
-      return '';
+    } catch (_) {
+      return null;
     }
   }
 
-  String completeUrl(String url) {
-    if (url.isEmpty) return '';
-    if (!url.startsWith('http')) {
-      return 'https://api.menu.sy/storage${url.startsWith('/') ? url : '/$url'}';
-    }
-    return url;
-  }
-
-  void updateLanguage(String language) {
-    selectedLanguage.value = language;
-    currentLanguage.value = language;
-    if (masterId != 0) {
-      initializeData();
-    }
-  }
-
-  Future<void> retryLoading() async {
-    if (masterId != 0) {
-      await initializeData();
-    }
-  }
+  Future<void> retryLoading() => initializeData();
 }

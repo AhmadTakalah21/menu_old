@@ -1,82 +1,62 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+
+import '../Configuration/app_config.dart';
+import '../Configuration/app_locale.dart';
 import '../models/AdminCategoriesResponse.dart';
 import '../models/advertisement_model.dart';
-import '../models/admin_model.dart';
 
 class AdminCategoriesService {
-  final String language;
+  AdminCategoriesService({http.Client? client}) : _client = client ?? http.Client();
 
-  AdminCategoriesService(this.language);
+  final http.Client _client;
 
-  Future<AdminCategoriesResponse> fetchAdminCategories(int adminId) async {
-    final url = Uri.parse('https://api.menu.sy/user_api/show_admin_categories?adminId=$adminId');
+  Map<String, String> get _headers => {
+    'Accept': 'application/json',
+    'language': AppLocale.language.value, // ✅ لغة موحدة
+  };
+
+  Uri _uri(String path, Map<String, String> query) {
+    return Uri.parse('${AppConfig.baseUrl}/$path').replace(queryParameters: query);
+  }
+
+  Future<AdminCategoriesResponse?> fetchAdminCategories({required int adminId}) async {
+    final url = _uri('show_admin_categories', {'adminId': adminId.toString()});
+
     try {
-      final response = await http.get(
-        url,
-        headers: {
-          'Accept': 'application/json',
-          'language': language,
-        },
-      );
+      final res = await _client.get(url, headers: _headers).timeout(const Duration(seconds: 12));
 
-      if (response.statusCode == 200) {
-        final jsonResponse = json.decode(response.body);
-        return AdminCategoriesResponse.fromJson(jsonResponse);
-      } else {
-        throw Exception('Failed to load admin categories: ${response.statusCode}');
-      }
-    } catch (error) {
-      throw Exception('Error fetching admin categories: $error');
+      if (res.statusCode != 200) return null;
+
+      final decoded = json.decode(res.body);
+      if (decoded is! Map<String, dynamic>) return null;
+
+      return AdminCategoriesResponse.fromJson(decoded);
+    } catch (_) {
+      return null;
     }
   }
 
-  Future<AdminModel> fetchAdminData() async {
-    final url = Uri.parse('https://api.menu.sy/user_api/show_admin_by_name?adminName=Versailles%20café');
-    try {
-      final response = await http.get(
-        url,
-        headers: {
-          'Accept': 'application/json',
-          'language': language,
-        },
-      );
+  Future<List<Advertisement>?> fetchAdvertisements({required int adminId}) async {
+    final url = _uri('show_advertisements', {'adminId': adminId.toString()});
 
-      if (response.statusCode == 200) {
-        final jsonResponse = json.decode(response.body);
-        return AdminModel.fromJson(jsonResponse['data']);
-      } else {
-        throw Exception('Failed to fetch admin data: ${response.statusCode}');
-      }
-    } catch (error) {
-      throw Exception('Error fetching admin data: $error');
+    try {
+      final res = await _client.get(url, headers: _headers).timeout(const Duration(seconds: 12));
+      if (res.statusCode != 200) return null;
+
+      final decoded = json.decode(res.body);
+      if (decoded is! Map<String, dynamic>) return null;
+
+      final data = decoded['data'];
+      if (data is! List) return null;
+
+      return data
+          .whereType<Map<String, dynamic>>()
+          .map((e) => Advertisement.fromJson(e))
+          .toList();
+    } catch (_) {
+      return null;
     }
   }
 
-  Future<List<Advertisement>> fetchAdvertisements(int adminId) async {
-    final url = Uri.parse('https://api.menu.sy/user_api/show_advertisements?adminId=$adminId');
-    try {
-      final response = await http.get(
-        url,
-        headers: {
-          'Accept': 'application/json',
-          'language': language, // تمرير اللغة في الهيدر
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final jsonResponse = json.decode(response.body);
-        final ads = (jsonResponse['data'] as List)
-            .map((ad) => Advertisement.fromJson(ad))
-            .toList();
-        return ads;
-      } else {
-        throw Exception('Failed to fetch advertisements: ${response.statusCode}');
-      }
-    } catch (error) {
-      throw Exception('Error fetching advertisements: $error');
-    }
-  }
 }
-
-

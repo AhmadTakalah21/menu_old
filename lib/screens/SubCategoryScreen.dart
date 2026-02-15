@@ -1,7 +1,8 @@
+// SubCategoryScreen.dart
 import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
 import '../controllers/SubCategoryController.dart';
 import '../controllers/home_controller.dart';
 import '../routes/app_pages.dart';
@@ -9,91 +10,46 @@ import '../widgets/CachedImageWidget.dart';
 import '../widgets/hex_color.dart';
 
 class SubCategoryScreen extends StatelessWidget {
+  SubCategoryScreen({super.key});
+
   final HomeController homeController = Get.find<HomeController>();
-  final SubCategoryController controller = Get.put(SubCategoryController());
+
+  SubCategoryController get controller {
+    final args = Get.arguments ?? {};
+    final masterId = args['masterId'] ?? 0;
+    return Get.find<SubCategoryController>(tag: 'sub_$masterId');
+  }
+
+  String get _storageBase => 'https://api.menu.sy/storage';
 
   @override
   Widget build(BuildContext context) {
     final admin = homeController.adminData.value;
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isTablet = screenWidth > 600;
+    final isTablet = MediaQuery.sizeOf(context).width > 600;
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: admin?.color != null && admin!.color.isNotEmpty
-            ? HexColor(admin!.color)
-            : Colors.amber.shade100,
         elevation: 0,
+        backgroundColor: _safeHex(admin?.color, fallback: Colors.amber.shade100),
+        iconTheme: const IconThemeData(
+          color: Colors.white,
+        ),
         title: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Expanded(
-              child: GestureDetector(
-                onTap: () {
-                  Get.toNamed('/home'); // الانتقال إلى صفحة home
-                },
-                child: Row(
-                  children: [
+            GestureDetector(
+              onTap: () => Get.offAllNamed(Routes.home),
+              child: Row(
+                children: [
                   CircleAvatar(
-                  radius: 24,
-                  backgroundColor: Colors.grey,
-                  child: homeController.logoPath.value.isNotEmpty &&
-                      File(homeController.logoPath.value).existsSync()
-                      ? ClipOval(
-                    child: Image.file(
-                      File(homeController.logoPath.value),
-                      width: 50,
-                      height: 50,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Icon(Icons.error, color: Colors.red);
-                      },
-                    ),
-                  )
-                      : ClipOval(
-                    child: Image.network(
-                      "https://api.menu.sy/storage/Admin/admin/Profile/83544570925am.jpg",
-                      width: 50,
-                      height: 50,
-                      fit: BoxFit.cover,
-                      loadingBuilder: (context, child, loadingProgress) {
-                        if (loadingProgress == null) return child;
-                        return const Center(
-                          child: CircularProgressIndicator(),
-                        );
-                      },
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Icon(Icons.error, color: Colors.red);
-                      },
-                    ),
+                    radius: 24,
+                    backgroundColor: Colors.grey.shade300,
+                    child: _buildSmallLogo(admin),
                   ),
-                ),
-
-          const SizedBox(width: 10),
-                  ],
-                ),
+                  const SizedBox(width: 10),
+                ],
               ),
             ),
-            Row(
-              children: [
-                PopupMenuButton<String>(
-                  onSelected: (value) {
-                    controller.updateLanguage(value); // تحديث اللغة المختارة
-                  },
-                  itemBuilder: (context) => [
-                    const PopupMenuItem(
-                      value: "EN",
-                      child: Text("English"),
-                    ),
-                    const PopupMenuItem(
-                      value: "AR",
-                      child: Text("العربية"),
-                    ),
-                  ],
-                  icon: const Icon(Icons.language, color: Colors.white),
-                ),
-              ],
-            ),
+            const Spacer(),
           ],
         ),
       ),
@@ -102,76 +58,46 @@ class SubCategoryScreen extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final subCategories = controller.subCategories.isNotEmpty
-            ? controller.subCategories
-            : [];
+        final list = controller.subCategories;
 
-        if (subCategories.isEmpty) {
-          return const Center(child: Text("No subcategories available"));
+        if (list.isEmpty) {
+          final msg = (controller.errorMessage.value)!.trim().isNotEmpty
+              ? controller.errorMessage.value
+              : "No subcategories available";
+          return Center(child: Text(msg!));
         }
 
         return Stack(
           children: [
-            // ✅ الخلفية الرئيسية تغطي الشاشة بالكامل
-            Positioned.fill(
-              child: Container(
-                width: double.infinity,
-                height: double.infinity,
-                child: homeController.backgroundImageSubPath.value.isNotEmpty &&
-                    File(homeController.backgroundImageSubPath.value).existsSync()
-                    ? Image.file(
-                  File(homeController.backgroundImageSubPath.value),
-                  width: double.infinity,
-                  height: double.infinity,
-                  fit: BoxFit.cover, // ✅ جعل الصورة تغطي الشاشة بالكامل
-                )
-                    : homeController.adminData.value?.backgroundImageSub != null &&
-                    homeController.adminData.value!.backgroundImageSub!.isNotEmpty
-                    ? Image.network(
-                  "https://api.menu.sy/storage${homeController.adminData.value!.backgroundImageSub}",
-                  width: double.infinity,
-                  height: double.infinity,
-                  fit: BoxFit.cover, // ✅ جعل الصورة تغطي الشاشة بالكامل
-                  loadingBuilder: (context, child, loadingProgress) {
-                    if (loadingProgress == null) return child;
-                    return const Center(child: CircularProgressIndicator());
-                  },
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      width: double.infinity,
-                      height: double.infinity,
-                      color: HexColor(homeController.adminData.value!.backgroundColor),
-                    );
-                  },
-                )
-                    : Container(
-                  width: double.infinity,
-                  height: double.infinity,
-                  color: HexColor(homeController.adminData.value?.backgroundColor ?? "#FFFFFF"),
-                ),
-              ),
-            ),
-
-            // ✅ شبكة الفئات الفرعية
+            Positioned.fill(child: _buildBackground(admin)),
             GridView.builder(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(12),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: isTablet ? 3 : 2,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
                 childAspectRatio: isTablet ? 4 / 5 : 3 / 4,
               ),
-              itemCount: subCategories.length,
+              itemCount: list.length,
               itemBuilder: (context, index) {
-                final subCategory = subCategories[index];
+                final s = list[index];
+
+                final isAr = (Get.locale?.languageCode ?? 'en') == 'ar';
+                final title = (isAr ? s.nameAr : s.nameEn).toString();
+
+                final local = (s.localImagePath ?? '').toString();
+                final img = (s.imageUrl ?? '').toString();
+                final net = img.trim().isEmpty
+                    ? ''
+                    : "$_storageBase${img.startsWith('/') ? img : '/$img'}";
 
                 return GestureDetector(
                   onTap: () {
                     Get.toNamed(
                       Routes.items,
                       arguments: {
-                        'masterId': Get.arguments['masterId'],
-                        'subCategoryId': subCategory.id,
+                        'masterId': controller.masterId,
+                        'subCategoryId': s.id,
                         'backgroundColor': controller.backgroundColor.value,
                         'fontColor': controller.fontColor.value,
                         'fontName': controller.fontName.value,
@@ -179,14 +105,12 @@ class SubCategoryScreen extends StatelessWidget {
                     );
                   },
                   child: Card(
-                    color: admin?.color != null && admin!.color.isNotEmpty
-                        ? HexColor(admin!.color)
-                        : Colors.amber.shade100,
+                    color: _safeHex(admin?.color, fallback: Colors.amber.shade100),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20), // ✅ حواف دائرية
+                      borderRadius: BorderRadius.circular(20),
                       side: BorderSide(
-                        color: admin!.color.isNotEmpty ? HexColor(admin!.color) : Colors.white,
-                        width: 2, // ✅ إضافة إطار حول البطاقة
+                        color: _safeHex(admin?.color, fallback: Colors.white),
+                        width: 2,
                       ),
                     ),
                     elevation: 5,
@@ -194,102 +118,119 @@ class SubCategoryScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: admin!.color.isNotEmpty ? HexColor(admin!.color) : Colors.white,
-                                width: 2, // ✅ إضافة إطار للصورة
-                              ),
-                              borderRadius: BorderRadius.circular(20), // ✅ جعل الصورة بحواف دائرية
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(20), // ✅ التأكد من أن الصورة نفسها دائرية
-                              child: File(subCategory.localImagePath).existsSync() &&
-                                  subCategory.localImagePath.isNotEmpty
-                                  ? Image.file(
-                                File(subCategory.localImagePath),
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return const Icon(Icons.error, color: Colors.red);
-                                },
-                              )
-                                  : CachedImageWidget(
-                                imageUrl: "https://api.menu.sy/storage${subCategory.imageUrl}",
-                                localPath: subCategory.localImagePath,
-                                fit: BoxFit.cover,
-                                placeholder: const Center(child: CircularProgressIndicator()),
-                                errorWidget: const Icon(Icons.error, color: Colors.red),
-                              ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: CachedImageWidget(
+                              imageUrl: net,
+                              localPath: local, // ✅ مهم جداً للأوفلاين
+                              fit: BoxFit.cover,
+                              placeholder: const Center(child: CircularProgressIndicator()),
+                              errorWidget: const Icon(Icons.error, color: Colors.red),
                             ),
                           ),
                         ),
-
-                        // ✅ نص اسم الفئة الفرعية
                         Container(
-                          padding: const EdgeInsets.all(8.0),
+                          padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: admin!.color.isNotEmpty
-                                ? HexColor(admin!.color)
-                                : Colors.black,
+                            color: _safeHex(admin?.color, fallback: Colors.black),
                             borderRadius: const BorderRadius.only(
-                              bottomLeft: Radius.circular(20), // ✅ جعل الحواف السفلية دائرية
-                              bottomRight: Radius.circular(20), // ✅ جعل الحواف السفلية دائرية
+                              bottomLeft: Radius.circular(20),
+                              bottomRight: Radius.circular(20),
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: admin!.color.isNotEmpty
-                                    ? HexColor(admin!.color)
-                                    : Colors.black,
-                                blurRadius: 4,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
                           ),
                           child: Text(
-                            controller.selectedLanguage.value == 'AR'
-                                ? subCategory.nameAr // الاسم بالإنجليزية
-                                : subCategory.nameEn, // الاسم بالعربية
+                            title,
                             textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: isTablet ? 18 : 16,
                               fontWeight: FontWeight.bold,
-                              fontFamily: admin.font.isNotEmpty
-                                  ? admin.font
+                              fontFamily: controller.fontName.value.trim().isNotEmpty
+                                  ? controller.fontName.value
                                   : 'Roboto',
-                              color: admin!.backgroundColor.isNotEmpty
-                                  ? HexColor(admin!.backgroundColor)
-                                  : Colors.black,
+                              color: _safeHex(admin?.backgroundColor, fallback: Colors.white),
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-
                 );
               },
             ),
           ],
         );
       }),
-
-
     );
   }
 
-  // تحويل النصوص إلى ألوان
-  // Color _getValidColor(String? colorString) {
-  //   try {
-  //     if (colorString == null || colorString.isEmpty) {
-  //       throw Exception("Color string is null or empty");
-  //     }
-  //     if (colorString.startsWith("#")) {
-  //       colorString = colorString.replaceFirst("#", "");
-  //     }
-  //     return Color(int.parse(colorString, radix: 16) + 0xFF000000);
-  //   } catch (e) {
-  //     print("Invalid color format: $colorString");
-  //     return Colors.amber;
-  //   }
-  // }
+  Widget _buildBackground(dynamic admin) {
+    final bgColor = _safeHex(admin?.backgroundColor, fallback: Colors.white);
+
+    final local = homeController.backgroundImageSubPath.value;
+    if (local.isNotEmpty && File(local).existsSync()) {
+      return Image.file(
+        File(local),
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+      );
+    }
+
+    final net = (admin?.backgroundImageSub ?? '').toString();
+    if (net.isNotEmpty) {
+      return Image.network(
+        "$_storageBase$net",
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        loadingBuilder: (_, child, p) =>
+        p == null ? child : const Center(child: CircularProgressIndicator()),
+        errorBuilder: (_, __, ___) => Container(color: bgColor),
+      );
+    }
+
+    return Container(color: bgColor);
+  }
+
+  Widget _buildSmallLogo(dynamic admin) {
+    final local = homeController.logoPath.value;
+    if (local.isNotEmpty && File(local).existsSync()) {
+      return ClipOval(
+        child: Image.file(
+          File(local),
+          width: 50,
+          height: 50,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => const Icon(Icons.error, color: Colors.red),
+        ),
+      );
+    }
+
+    final logoNet = (admin?.logo ?? '').toString();
+    final fallback = "https://api.menu.sy/storage/Admin/admin/Profile/83544570925am.jpg";
+    final url = logoNet.isNotEmpty ? "$_storageBase$logoNet" : fallback;
+
+    return ClipOval(
+      child: Image.network(
+        url,
+        width: 50,
+        height: 50,
+        fit: BoxFit.cover,
+        loadingBuilder: (_, child, p) =>
+        p == null ? child : const Center(child: CircularProgressIndicator()),
+        errorBuilder: (_, __, ___) => const Icon(Icons.error, color: Colors.red),
+      ),
+    );
+  }
+
+  Color _safeHex(String? hex, {required Color fallback}) {
+    if (hex == null || hex.trim().isEmpty) return fallback;
+    try {
+      return HexColor(hex);
+    } catch (_) {
+      return fallback;
+    }
+  }
 }

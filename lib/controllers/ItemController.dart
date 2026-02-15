@@ -1,258 +1,278 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:get/get.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:http/http.dart' as http;
-import '../models/Admin_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../Configuration/app_locale.dart';
 import '../models/item_model.dart';
 import '../services/item_service.dart';
 import 'home_controller.dart';
 
 class ItemController extends GetxController {
-  // State variables
-  final adminData = Rxn<AdminModel>();
+  ItemController({ItemService? service}) : _service = service ?? ItemService();
+
+  final ItemService _service;
+
   final isLoading = true.obs;
-  final items = <Item>[].obs;
-  final allItems = <Item>[].obs;
   final isSearching = false.obs;
 
-  // UI styling
+  final items = <Item>[].obs;
+  final allItems = <Item>[].obs;
+
+  // UI styling (تأتي من arguments)
   final backgroundColor = ''.obs;
   final fontColor = ''.obs;
   final fontName = ''.obs;
-  final logoPath = ''.obs;
 
-  // Language management
-  final currentLanguage = 'EN'.obs;
-  final selectedLanguage = 'EN'.obs;
-
-  // Dependencies
-  final HomeController homeController = Get.find<HomeController>();
   late final int masterId;
   late final int? subCategoryId;
 
-  // Cache and connectivity
-  final _prefs = SharedPreferences.getInstance();
-  final _imageCache = <String, String>{};
-  static const _baseUrl = 'https://api.menu.sy';
-  static const _storagePrefix = '/storage';
+  final HomeController homeController = Get.find<HomeController>();
+
+  static const _kItemsCache = 'items_cache_v1';
+  static const _kItemsUpdatedAt = 'items_cache_updatedAt_v1';
+
+  static const _storageBase = 'https://api.menu.sy/storage';
 
   @override
   void onInit() {
     super.onInit();
-    _initializeFromArguments();
-    _loadInitialData();
-  }
 
-  void _initializeFromArguments() {
-    final arguments = Get.arguments ?? {};
-    masterId = arguments['masterId'] ?? 0;
-    subCategoryId = arguments['subCategoryId'];
+    final args = Get.arguments ?? {};
+    masterId = (args['masterId'] ?? 0) as int;
+    subCategoryId = args['subCategoryId'];
 
-    backgroundColor.value = arguments['backgroundColor'] ?? '#FFFFFF';
-    fontColor.value = arguments['fontColor'] ?? '#000000';
-    fontName.value = arguments['fontName'] ?? 'Arial';
-    logoPath.value = arguments['logoPath'] ?? '';
-  }
+    backgroundColor.value = (args['backgroundColor'] ?? '#FFFFFF').toString();
+    fontColor.value = (args['fontColor'] ?? '#000000').toString();
+    fontName.value = (args['fontName'] ?? 'Roboto').toString();
 
-  Future<void> _loadInitialData() async {
-    if (masterId == 0) {
-      print("Error: masterId is missing");
+    if (masterId <= 0) {
       isLoading.value = false;
       return;
     }
 
-    try {
-      isLoading.value = true;
-      await _loadLocalItems(); // Load cached data first for quick display
-      await _fetchAndLoadItems(); // Then fetch fresh data
-    } catch (e) {
-      print("Error loading initial data: $e");
-    } finally {
-      isLoading.value = false;
-    }
+    ever(AppLocale.language, (_) => loadData());
+    loadData();
   }
 
-  Future<void> _fetchAndLoadItems() async {
+  Future<void> loadData() async {
+    isLoading(true);
     try {
+      // 1) عرض الكاش أولاً
+      await _loadLocal();
+
+      // 2) تحديث من السيرفر إذا في نت
       final isConnected = await homeController.isConnectedToInternet();
-      if (!isConnected) return;
-
-      final fetchedItems = await ItemService(currentLanguage.value)
-          .fetchItems(masterId, subCategoryId: subCategoryId);
-
-      await _processItemImages(fetchedItems);
-      await _saveItemsLocally(fetchedItems);
-
-      allItems.value = fetchedItems;
-      items.value = fetchedItems;
-    } catch (e) {
-      print("Error fetching items: $e");
-      rethrow;
+      if (isConnected) {
+        final ok = await _fetchFromServer();
+        if (!ok) {
+          // fallback على الكاش
+        }
+      }
+    } finally {
+      isLoading(false);
     }
   }
 
-  Future<void> _processItemImages(List<Item> items) async {
-    final directory = await getApplicationDocumentsDirectory();
+  String _cacheKey() {
+    final lang = AppLocale.language.value; // 'en' أو 'ar'
+    return 'items_${masterId}_${subCategoryId ?? 'all'}_$lang';
+  }
 
-    await Future.wait(items.map((item) async {
-      await Future.wait(item.itemImages.map((image) async {
-        final cacheKey = '${item.id}_${image.imageUrl.hashCode}';
+  // =========================================================
+  // ✅ Local Cache (Load/Save)
+  // =========================================================
 
-        if (_imageCache.containsKey(cacheKey)) {
-          image.localImagePath = _imageCache[cacheKey]!;
-          return;
-        }
+  Future<void> _loadLocal() async {
+    final prefs = await SharedPreferences.getInstance();
+    final rawAll = prefs.getString(_kItemsCache);
+    if (rawAll == null || rawAll.isEmpty) return;
 
-        final extension = _sanitizeExtension(image.imageUrl.split('.').last);
-        final filePath = '${directory.path}/$cacheKey.$extension';
+    final map = json.decode(rawAll);
+    if (map is! Map) return;
 
+    final raw = map[_cacheKey()];
+    if (raw is! String || raw.isEmpty) return;
+
+    final list = (json.decode(raw) as List)
+        .map((e) => Item.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+
+    // ✅ تحقق من وجود ملفات الصور فعلياً
+    await _bindLocalImagesIfExist(list);
+
+    allItems.assignAll(list);
+    items.assignAll(list);
+  }
+
+  Future<void> _saveLocal(List<Item> list) async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final Map<String, dynamic> all = {};
+    final rawAll = prefs.getString(_kItemsCache);
+    if (rawAll != null && rawAll.isNotEmpty) {
+      try {
+        all.addAll(json.decode(rawAll) as Map<String, dynamic>);
+      } catch (_) {}
+    }
+
+    all[_cacheKey()] = json.encode(list.map((e) => e.toJson()).toList());
+    await prefs.setString(_kItemsCache, json.encode(all));
+
+    final Map<String, dynamic> updated = {};
+    final rawUpdated = prefs.getString(_kItemsUpdatedAt);
+    if (rawUpdated != null && rawUpdated.isNotEmpty) {
+      try {
+        updated.addAll(json.decode(rawUpdated) as Map<String, dynamic>);
+      } catch (_) {}
+    }
+    updated[_cacheKey()] = DateTime.now().toIso8601String();
+    await prefs.setString(_kItemsUpdatedAt, json.encode(updated));
+  }
+
+  // =========================================================
+  // ✅ Server Fetch + Download Images
+  // =========================================================
+
+  Future<bool> _fetchFromServer() async {
+    final list = await _service.fetchItems(
+      masterId: masterId,
+      subCategoryId: subCategoryId,
+    );
+
+    if (list == null) return false;
+
+    // ✅ نزّل الصور وضع localImagePath قبل الحفظ
+    await _downloadAndAttachItemImages(list);
+
+    allItems.assignAll(list);
+    items.assignAll(list);
+    await _saveLocal(list);
+    return true;
+  }
+
+  // =========================================================
+  // ✅ Images: download + offline binding
+  // =========================================================
+
+  Future<void> _downloadAndAttachItemImages(List<Item> list) async {
+    final dir = await getApplicationDocumentsDirectory();
+
+    for (final item in list) {
+      for (final img in item.itemImages) {
+        final raw = img.imageUrl.trim();
+        if (raw.isEmpty) continue;
+
+        final url = _completeStorageUrl(raw);
+        final fileName = _buildStableFileName(item.id, url);
+        final filePath = '${dir.path}/$fileName';
+
+        // إذا موجود لا تعيد تحميل
         if (File(filePath).existsSync()) {
-          _imageCache[cacheKey] = filePath;
-          image.localImagePath = filePath;
-        } else {
-          try {
-            final downloadedPath = await _downloadAndSaveImage(
-              _completeUrl(image.imageUrl),
-              filePath,
-            );
-
-            if (downloadedPath.isNotEmpty) {
-              _imageCache[cacheKey] = downloadedPath;
-              image.localImagePath = downloadedPath;
-            } else {
-              image.localImagePath = _completeUrl(image.imageUrl);
-            }
-          } catch (e) {
-            print("Error processing image: $e");
-            image.localImagePath = _completeUrl(image.imageUrl);
-          }
+          img.localImagePath = filePath;
+          continue;
         }
-      }));
-    }));
-  }
 
-  Future<void> _saveItemsLocally(List<Item> items) async {
-    try {
-      final prefs = await _prefs;
-      final key = _generateStorageKey();
-      await prefs.setString(
-        key,
-        json.encode(items.map((e) => e.toJson()).toList()),
-      );
-      print("Items saved locally with key: $key");
-    } catch (e) {
-      print("Error saving items locally: $e");
-    }
-  }
-
-  Future<void> _loadLocalItems() async {
-    try {
-      final prefs = await _prefs;
-      final key = _generateStorageKey();
-      final itemsJson = prefs.getString(key);
-
-      if (itemsJson == null) return;
-
-      final decodedItems = (json.decode(itemsJson) as List)
-          .map((e) => Item.fromJson(e))
-          .toList();
-
-      await _processLocalItemImages(decodedItems);
-
-      allItems.value = decodedItems;
-      items.value = decodedItems;
-    } catch (e) {
-      print("Error loading local items: $e");
-    }
-  }
-
-  Future<void> _processLocalItemImages(List<Item> items) async {
-    final directory = await getApplicationDocumentsDirectory();
-
-    for (var item in items) {
-      for (var image in item.itemImages) {
-        final cacheKey = '${item.id}_${image.imageUrl.hashCode}';
-        final extension = _sanitizeExtension(image.imageUrl.split('.').last);
-        final filePath = '${directory.path}/$cacheKey.$extension';
-
-        if (File(filePath).existsSync()) {
-          _imageCache[cacheKey] = filePath;
-          image.localImagePath = filePath;
-        } else {
-          image.localImagePath = _completeUrl(image.imageUrl);
-        }
+        final saved = await _downloadImage(url, filePath);
+        img.localImagePath = saved ?? '';
       }
     }
   }
 
-  Future<String> _downloadAndSaveImage(String url, String filePath) async {
-    try {
-      final response = await http.get(Uri.parse(url));
+  Future<void> _bindLocalImagesIfExist(List<Item> list) async {
+    final dir = await getApplicationDocumentsDirectory();
 
-      if (response.statusCode != 200) {
-        print("Failed to download image: ${response.statusCode}");
-        return '';
+    for (final item in list) {
+      for (final img in item.itemImages) {
+        final raw = img.imageUrl.trim();
+        if (raw.isEmpty) {
+          img.localImagePath = '';
+          continue;
+        }
+
+        // لو localImagePath مخزن وجاهز
+        if (img.localImagePath.isNotEmpty && File(img.localImagePath).existsSync()) {
+          continue;
+        }
+
+        // وإلا احسب نفس اسم الملف الثابت
+        final url = _completeStorageUrl(raw);
+        final fileName = _buildStableFileName(item.id, url);
+        final filePath = '${dir.path}/$fileName';
+
+        img.localImagePath = File(filePath).existsSync() ? filePath : '';
       }
-
-      final file = File(filePath);
-      await file.writeAsBytes(response.bodyBytes);
-      return filePath;
-    } catch (e) {
-      print("Error downloading image: $e");
-      return '';
     }
   }
 
-  String _completeUrl(String url) {
-    if (url.isEmpty) return '';
+  String _completeStorageUrl(String url) {
     if (url.startsWith('http')) return url;
 
-    if (!url.startsWith(_storagePrefix)) {
-      url = '$_storagePrefix${url.startsWith('/') ? url : '/$url'}';
+    // لو API يرجع "/storage/...." لا تضيف storage مرة ثانية
+    if (url.startsWith('/storage')) {
+      return 'https://api.menu.sy$url';
     }
 
-    return '$_baseUrl$url';
+    final clean = url.startsWith('/') ? url : '/$url';
+    return '$_storageBase$clean';
   }
 
-  String _sanitizeExtension(String extension) {
-    return extension.replaceAll(RegExp(r'[^\w]'), '').toLowerCase();
+  String _buildStableFileName(int itemId, String fullUrl) {
+    // اسم ثابت: item_{id}_{آخر جزء من الرابط}
+    final uri = Uri.tryParse(fullUrl);
+    final last = (uri != null && uri.pathSegments.isNotEmpty) ? uri.pathSegments.last : 'img.jpg';
+
+    final safe = last.replaceAll(RegExp(r'[^\w\.\-]'), '_');
+    return 'item_${itemId}_$safe';
   }
 
-  String _generateStorageKey() {
-    return 'itemsData_${masterId}_${subCategoryId ?? 'all'}';
-  }
+  Future<String?> _downloadImage(String url, String filePath) async {
+    try {
+      final file = File(filePath);
 
-  // Search functionality
-  void searchItems(String query) {
-    if (query.isEmpty) {
-      items.value = allItems;
-      return;
+      final httpClient = HttpClient();
+      try {
+        final request = await httpClient.getUrl(Uri.parse(url));
+        final response = await request.close();
+        if (response.statusCode != 200) return null;
+
+        await response.pipe(file.openWrite());
+        return file.path;
+      } finally {
+        httpClient.close(force: true);
+      }
+    } catch (_) {
+      return null;
     }
-
-    items.value = allItems.where((item) {
-      final nameToSearch = currentLanguage.value == 'ar' ? item.nameAr : item.nameEn;
-      return nameToSearch.toLowerCase().contains(query.toLowerCase());
-    }).toList();
   }
 
-  void resetSearch() {
-    items.value = allItems;
-    isSearching.value = false;
-  }
+  // =========================================================
+  // Search
+  // =========================================================
 
   void toggleSearch() {
     isSearching.value = !isSearching.value;
-    if (!isSearching.value) resetSearch();
+    if (!isSearching.value) {
+      items.assignAll(allItems);
+    }
   }
 
-  void updateLanguage(String language) {
-    if (selectedLanguage.value == language) return;
+  void searchItems(String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) {
+      items.assignAll(allItems);
+      return;
+    }
 
-    selectedLanguage.value = language;
-    currentLanguage.value = language;
-    _fetchAndLoadItems();
+    final isAr = (Get.locale?.languageCode ?? 'en') == 'ar';
+
+    items.assignAll(
+      allItems.where((item) {
+        final name = (isAr ? item.nameAr : item.nameEn).toString().toLowerCase();
+        return name.contains(q);
+      }).toList(),
+    );
   }
 }

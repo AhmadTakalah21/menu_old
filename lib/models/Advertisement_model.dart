@@ -21,16 +21,17 @@ class Advertisement {
 
   factory Advertisement.fromJson(Map<String, dynamic> json) {
     return Advertisement(
-      id: json['id'],
-      imageUrl: json['image_url'],
-      title: json['title'] ?? "",
-      fromDate: json['from_date'],
-      toDate: json['to_date'],
-      isPanorama: json['is_panorama'],
-      hideDate: json['hide_date'],
-      localImagePath: '', // سيتم تحديثه لاحقًا عند تخزين الصورة محليًا
+      id: json['id'] ?? 0,
+      imageUrl: (json['image_url'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      fromDate: (json['from_date'] ?? '').toString(),
+      toDate: (json['to_date'] ?? '').toString(),
+      isPanorama: json['is_panorama'] ?? 0,
+      hideDate: json['hide_date'] ?? 0,
+      localImagePath: (json['local_image_path'] ?? '').toString(), // ✅ هنا
     );
   }
+
 
   Map<String, dynamic> toJson() {
     return {

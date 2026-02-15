@@ -1,50 +1,51 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../Configuration/app_config.dart';
+import '../Configuration/app_locale.dart';
 import '../models/admin_model.dart';
 
 class AdminService {
-  final String language;
+  AdminService({http.Client? client}) : _client = client ?? http.Client();
 
-  AdminService({required this.language});
+  final http.Client _client;
 
-  Future<AdminModel?> fetchAdminData() async {
+  Future<AdminModel?> fetchAdminData({required String adminName}) async {
+    final name = adminName.trim();
+    if (name.isEmpty) return null;
+
+    // ✅ الاعتماد على baseUrl من AppConfig
+    final url = Uri.parse(
+      '${AppConfig.baseUrl}/show_admin_by_name'
+          '?adminName=${Uri.encodeComponent(name)}',
+    );
+
     try {
-      final adminName = AppConfig.adminName.value.trim();
-      final url = Uri.parse(
-          'https://api.menu.sy/user_api/show_admin_by_name?adminName=${Uri.encodeComponent(adminName)}'
-      );
-
-      print("📡 Requesting admin data from: $url");
-      print("📝 Sending adminName: $adminName");
-
-      final response = await http.get(
+      final response = await _client
+          .get(
         url,
         headers: {
           'Accept': 'application/json',
-          'language': language,
+          'language': AppLocale.language.value, // ✅ لغة موحدة لكل المشروع
         },
-      );
+      )
+          .timeout(const Duration(seconds: 12));
 
-      if (response.statusCode == 200) {
-        final jsonData = json.decode(response.body);
-        print("📥 Response Data: $jsonData");
-
-        if (jsonData['status'] == true && jsonData['data'] != null) {
-          return AdminModel.fromJson(jsonData['data']);
-        } else {
-          print("❗ No valid data found in response.");
-        }
-      } else if (response.statusCode == 422) {
-        print("❌ Failed to fetch admin data: 422 - Unprocessable Entity");
-        print("❌ Server response: ${response.body}");
-      } else {
-        print("❌ Failed to fetch admin data: ${response.statusCode}");
-        print("❌ Server response: ${response.body}");
+      if (response.statusCode != 200) {
+        return null;
       }
+
+      final decoded = json.decode(response.body);
+
+      if (decoded is! Map<String, dynamic>) return null;
+      if (decoded['status'] != true) return null;
+
+      final data = decoded['data'];
+      if (data is! Map<String, dynamic>) return null;
+
+      return AdminModel.fromJson(data);
     } catch (e) {
-      print("⚠️ Error fetching admin data: $e");
+      // يمكنك لاحقًا ربط Logger هنا
+      return null;
     }
-    return null;
   }
 }
