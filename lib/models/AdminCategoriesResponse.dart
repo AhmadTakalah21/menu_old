@@ -43,7 +43,7 @@ class AdminCategory {
   final int isSub;
   final int isActive;
   final int content;
-  String localImagePath; // متغير لتخزين المسار المحلي للصورة
+  String localImagePath;
 
   AdminCategory({
     required this.id,
@@ -56,7 +56,7 @@ class AdminCategory {
     required this.isSub,
     required this.isActive,
     required this.content,
-    this.localImagePath = '', // قيمة افتراضية إذا لم تكن الصورة مخزنة محليًا
+    this.localImagePath = '',
   });
 
   factory AdminCategory.fromJson(Map<String, dynamic> json) {
@@ -71,7 +71,7 @@ class AdminCategory {
       isSub: json['is_sub'] ?? 0,
       isActive: json['is_active'] ?? 0,
       content: json['content'] ?? 0,
-      localImagePath: '', // سيتم تحديثه لاحقًا عند تخزين الصورة محليًا
+      localImagePath: '',
     );
   }
 
@@ -87,7 +87,7 @@ class AdminCategory {
       'is_sub': isSub,
       'is_active': isActive,
       'content': content,
-      'local_image_path': localImagePath, // التأكد من تضمينه عند الحفظ
+      'local_image_path': localImagePath,
     };
   }
 }

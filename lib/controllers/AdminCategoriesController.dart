@@ -39,8 +39,8 @@ class AdminCategoriesController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    loadLocalData();   // fast
-    fetchAllData();    // server
+    loadLocalData();
+    fetchAllData();
   }
 
   void updateLanguage(String lang) async {
@@ -60,11 +60,10 @@ class AdminCategoriesController extends GetxController {
       final isConnected = await homeController.isConnectedToInternet();
 
       if (!isConnected) {
-        await loadLocalData(); // أوفلاين => استخدم الكاش
+        await loadLocalData();
         return;
       }
 
-      // ✅ أونلاين => لا تُظهر بيانات كاش قديمة
       advertisements.clear();
       adIndex.value = 0;
 
@@ -73,28 +72,16 @@ class AdminCategoriesController extends GetxController {
         _fetchAdvertisements(adminId),
       ]);
     } catch (e) {
-      // إذا فشل الجلب أثناء الأونلاين:
-      // إمّا تبقى فاضية (أصح لتجنب إعلانات قديمة)
-      // أو fallback للكاش فقط إذا بدك:
-      // await loadLocalData();
-      // ignore: avoid_print
       print('🔴 fetchAllData error: $e');
     } finally {
       isLoading(false);
     }
   }
 
-
-
-  // =========================
-  // Fetch + Cache
-  // =========================
-
   Future<void> _fetchCategories(int adminId) async {
     final response = await _service.fetchAdminCategories(adminId: adminId);
     if (response == null) return;
 
-    // ✅ إذا السيرفر رجع فاضي (يعني ما في أصناف) امسح محلياً لهذا المطعم
     if (response.categories.isEmpty) {
       categories.clear();
       await _saveLocalCategories(adminId, []);
@@ -114,7 +101,8 @@ class AdminCategoriesController extends GetxController {
       final downloaded = await _downloadIfMissing(url, localPath);
       c.localImagePath = downloaded.isNotEmpty
           ? downloaded
-          : await _findExistingImagePath(dir.path, '${adminId}_${c.id}_category');
+          : await _findExistingImagePath(
+              dir.path, '${adminId}_${c.id}_category');
     }
 
     categories.value = response.categories;
@@ -124,27 +112,23 @@ class AdminCategoriesController extends GetxController {
   Future<void> _fetchAdvertisements(int adminId) async {
     final ads = await _service.fetchAdvertisements(adminId: adminId);
 
-    // فشل/استثناء => لا تلمس الموجود (خلي الموجود كما هو)
     if (ads == null) return;
 
-    // ✅ فلترة الإعلانات المنتهية (حسب to_date)
     final now = DateTime.now();
     final filtered = ads.where((ad) {
       final toStr = ad.toDate.trim();
-      if (toStr.isEmpty) return true; // لو ما في تاريخ، خلّيه يظهر
+      if (toStr.isEmpty) return true;
       final toDate = DateTime.tryParse(toStr);
-      if (toDate == null) return true; // لو صيغة غلط، خلّيه يظهر
-      // إذا انتهى قبل اليوم => لا تعرض
+      if (toDate == null) return true;
       return !toDate.isBefore(DateTime(now.year, now.month, now.day));
     }).toList();
 
-    // ✅ إذا بعد الفلترة صارت فاضية => لازم نمسح
     if (filtered.isEmpty) {
       advertisements.clear();
       adIndex.value = 0;
       await _saveLocalAdvertisements(adminId, []);
-      // ignore: avoid_print
-      print('🟧 [ADS] server returned EMPTY(after filter) => cleared for admin=$adminId');
+      print(
+          '🟧 [ADS] server returned EMPTY(after filter) => cleared for admin=$adminId');
       return;
     }
 
@@ -163,18 +147,13 @@ class AdminCategoriesController extends GetxController {
           ? downloaded
           : await _findExistingImagePath(dir.path, '${adminId}_${ad.id}_ad');
 
-      // ignore: avoid_print
-      print('🟦 [ADS CACHE] admin=$adminId id=${ad.id} to=${ad.toDate} local=${ad.localImagePath}');
+      print(
+          '🟦 [ADS CACHE] admin=$adminId id=${ad.id} to=${ad.toDate} local=${ad.localImagePath}');
     }
 
     advertisements.value = filtered;
     await _saveLocalAdvertisements(adminId, filtered);
   }
-
-
-  // =========================
-  // Local Storage
-  // =========================
 
   Future<void> loadLocalData() async {
     try {
@@ -184,7 +163,6 @@ class AdminCategoriesController extends GetxController {
       categories.value = await _loadLocalCategories(id);
       advertisements.value = await _loadLocalAdvertisements(id);
 
-      // ✅ إذا الإعلانات فاضية رجّع المؤشر للصفر
       if (advertisements.isEmpty) adIndex.value = 0;
     } catch (_) {}
   }
@@ -209,8 +187,8 @@ class AdminCategoriesController extends GetxController {
         final saved = (c.localImagePath ?? '').toString().trim();
         if (saved.isNotEmpty && File(saved).existsSync()) continue;
 
-        c.localImagePath =
-        await _findExistingImagePath(dir.path, '${adminId}_${c.id}_category');
+        c.localImagePath = await _findExistingImagePath(
+            dir.path, '${adminId}_${c.id}_category');
       }
       return list;
     } catch (_) {
@@ -239,10 +217,9 @@ class AdminCategoriesController extends GetxController {
         if (saved.isNotEmpty && File(saved).existsSync()) continue;
 
         ad.localImagePath =
-        await _findExistingImagePath(dir.path, '${adminId}_${ad.id}_ad');
+            await _findExistingImagePath(dir.path, '${adminId}_${ad.id}_ad');
       }
 
-      // ignore: avoid_print
       print('🟪 [ADS OFFLINE] admin=$adminId loaded=${list.length}');
       return list;
     } catch (_) {
@@ -250,7 +227,8 @@ class AdminCategoriesController extends GetxController {
     }
   }
 
-  Future<void> _saveLocalCategories(int adminId, List<AdminCategory> list) async {
+  Future<void> _saveLocalCategories(
+      int adminId, List<AdminCategory> list) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _catsKey(adminId),
@@ -258,17 +236,14 @@ class AdminCategoriesController extends GetxController {
     );
   }
 
-  Future<void> _saveLocalAdvertisements(int adminId, List<Advertisement> list) async {
+  Future<void> _saveLocalAdvertisements(
+      int adminId, List<Advertisement> list) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _adsKey(adminId),
       json.encode(list.map((e) => e.toJson()).toList()),
     );
   }
-
-  // =========================
-  // Utils
-  // =========================
 
   String completeUrl(String url) {
     final u = url.trim();
@@ -292,7 +267,8 @@ class AdminCategoriesController extends GetxController {
 
       if (file.existsSync() && file.lengthSync() > 0) return filePath;
 
-      final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 15));
+      final res =
+          await http.get(Uri.parse(url)).timeout(const Duration(seconds: 15));
       if (res.statusCode != 200 || res.bodyBytes.isEmpty) return '';
 
       await file.writeAsBytes(res.bodyBytes);

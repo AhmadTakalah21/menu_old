@@ -18,7 +18,6 @@ class HomeController extends GetxController {
   final isLoading = true.obs;
   final isOfflineMode = false.obs;
 
-  /// ✅ paths (من CacheManager)
   final logoHomePagePath = ''.obs;
   final logoPath = ''.obs;
   final coverPath = ''.obs;
@@ -28,12 +27,10 @@ class HomeController extends GetxController {
   final backgroundImageSubPath = ''.obs;
   final backgroundImageItemPath = ''.obs;
 
-  /// مدة صلاحية الكاش (مثلاً 6 ساعات)
   final Duration cacheTtl = const Duration(hours: 6);
 
   Worker? _adminNameWorker;
 
-  // ✅ مفاتيح حسب اسم المطعم (حتى لا تختلط بيانات مطعم مع آخر)
   String _keyAdminJson(String admin) => 'adminData_$admin';
   String _keyAdminCacheTime(String admin) => 'adminData_cached_at_$admin';
 
@@ -41,7 +38,6 @@ class HomeController extends GetxController {
   void onInit() {
     super.onInit();
 
-    // راقب تغيير adminName (لو تغيّر بأي مكان)
     _adminNameWorker = ever<String>(AppConfig.adminName, (newName) async {
       await _onAdminNameChanged(newName);
     });
@@ -56,31 +52,23 @@ class HomeController extends GetxController {
   }
 
   Future<void> _bootstrap() async {
-    // ✅ لا تقرأ adminName هنا إذا أنت تتحكم به من main يدوياً
-    // فقط اعرض الكاش بسرعة ثم حدث
     await _loadLocalAdminData();
     await refreshData();
   }
 
-  // =========================================================
-  // ✅ تغيير المطعم وإعادة التحميل فوراً (استدعها إذا عندك شاشة تغيير مطعم)
-  // =========================================================
   Future<void> changeAdminAndReload(String newAdminName) async {
     final name = newAdminName.trim();
     if (name.isEmpty) return;
 
-    // أوقف Worker مؤقتاً حتى لا يصير double refresh
     _adminNameWorker?.dispose();
     _adminNameWorker = null;
 
     try {
       await AppConfig.updateAdminName(name);
 
-      // صفّر الواجهة
       adminData.value = null;
       _resetImagePaths();
 
-      // اجلب بيانات جديدة فوراً
       await refreshData(force: true);
     } finally {
       _adminNameWorker = ever<String>(AppConfig.adminName, (newName) async {
@@ -93,7 +81,6 @@ class HomeController extends GetxController {
     final name = newName.trim();
     if (name.isEmpty) return;
 
-    // ✅ لا تمسح كاش كل التطبيق (حتى لا تقتل offline)
     adminData.value = null;
     _resetImagePaths();
 
@@ -152,12 +139,10 @@ class HomeController extends GetxController {
 
   Future<void> _setCachedAtNow(String adminName) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_keyAdminCacheTime(adminName), DateTime.now().millisecondsSinceEpoch);
+    await prefs.setInt(
+        _keyAdminCacheTime(adminName), DateTime.now().millisecondsSinceEpoch);
   }
 
-  // =========================================================
-  // ✅ refreshData
-  // =========================================================
   Future<void> refreshData({bool force = false}) async {
     isLoading(true);
     try {
@@ -168,7 +153,7 @@ class HomeController extends GetxController {
 
       if (!hasInternet) {
         isOfflineMode(true);
-        await _loadLocalAdminData(); // من نفس المطعم
+        await _loadLocalAdminData();
         return;
       }
 
@@ -205,15 +190,18 @@ class HomeController extends GetxController {
 
     adminData.value = result;
 
-    // صور الأدمن
     logoPath.value = await _cacheImageAndGetPath(result.logo);
     logoHomePagePath.value = await _cacheImageAndGetPath(result.logoHomePage);
     coverPath.value = await _cacheImageAndGetPath(result.cover);
 
-    backgroundPath.value = await _cacheImageAndGetPath(result.backgroundImageHomePage ?? '');
-    backgroundImageCategoryPath.value = await _cacheImageAndGetPath(result.backgroundImageCategory ?? '');
-    backgroundImageSubPath.value = await _cacheImageAndGetPath(result.backgroundImageSub ?? '');
-    backgroundImageItemPath.value = await _cacheImageAndGetPath(result.backgroundImageItem ?? '');
+    backgroundPath.value =
+        await _cacheImageAndGetPath(result.backgroundImageHomePage ?? '');
+    backgroundImageCategoryPath.value =
+        await _cacheImageAndGetPath(result.backgroundImageCategory ?? '');
+    backgroundImageSubPath.value =
+        await _cacheImageAndGetPath(result.backgroundImageSub ?? '');
+    backgroundImageItemPath.value =
+        await _cacheImageAndGetPath(result.backgroundImageItem ?? '');
 
     await _saveLocalAdminData(result);
     await _setCachedAtNow(name);
@@ -239,15 +227,18 @@ class HomeController extends GetxController {
       final local = AdminModel.fromJson(json.decode(adminJson));
       adminData.value = local;
 
-      // رجّع paths من كاش الصور
       logoPath.value = await _cacheImageAndGetPath(local.logo);
       logoHomePagePath.value = await _cacheImageAndGetPath(local.logoHomePage);
       coverPath.value = await _cacheImageAndGetPath(local.cover);
 
-      backgroundPath.value = await _cacheImageAndGetPath(local.backgroundImageHomePage ?? '');
-      backgroundImageCategoryPath.value = await _cacheImageAndGetPath(local.backgroundImageCategory ?? '');
-      backgroundImageSubPath.value = await _cacheImageAndGetPath(local.backgroundImageSub ?? '');
-      backgroundImageItemPath.value = await _cacheImageAndGetPath(local.backgroundImageItem ?? '');
+      backgroundPath.value =
+          await _cacheImageAndGetPath(local.backgroundImageHomePage ?? '');
+      backgroundImageCategoryPath.value =
+          await _cacheImageAndGetPath(local.backgroundImageCategory ?? '');
+      backgroundImageSubPath.value =
+          await _cacheImageAndGetPath(local.backgroundImageSub ?? '');
+      backgroundImageItemPath.value =
+          await _cacheImageAndGetPath(local.backgroundImageItem ?? '');
     } catch (e) {
       logger.w("loadLocalAdminData error: $e");
     }

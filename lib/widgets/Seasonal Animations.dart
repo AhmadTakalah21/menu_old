@@ -6,11 +6,8 @@ class SeasonalAnimations extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // الحصول على التاريخ الحالي
     DateTime now = DateTime.now();
-    String month = now.month.toString(); // الشهر الحالي
-
-    // تحديد الرسالة المناسبة
+    String month = now.month.toString();
     String message = _getHolidayMessage(month);
 
     return SizedBox(
@@ -18,7 +15,6 @@ class SeasonalAnimations extends StatelessWidget {
       height: double.infinity,
       child: Stack(
         children: [
-          // رسم الثلوج أو الهلال بناءً على الشهر
           Positioned.fill(
             child: CustomPaint(
               size: Size(double.infinity, double.infinity),
@@ -36,7 +32,6 @@ class SeasonalAnimations extends StatelessWidget {
     );
   }
 
-  // دالة لتحديد الرسالة المناسبة بناءً على العيد
   String _getHolidayMessage(String month) {
     if (month == '12') {
       return 'Merry Christmas! Enjoy the festive season!';
@@ -47,19 +42,17 @@ class SeasonalAnimations extends StatelessWidget {
     }
   }
 
-  // دالة لاختيار الرسم المناسب بناءً على الشهر
   CustomPainter _getSeasonalPainter(String month) {
     if (month == '3') {
-      return ChristmasPainter(); // التأثير الخاص بالكريسماس
+      return ChristmasPainter();
     } else if (month == '4' || month == '5') {
-      return RamadanPainter(); // التأثير الخاص برمضان
+      return RamadanPainter();
     } else {
-      return DefaultPainter(); // التأثير الافتراضي
+      return DefaultPainter();
     }
   }
 }
 
-// **CustomPainter** لرسم تأثير الثلوج مع قبعة بابا نويل
 class ChristmasPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -85,7 +78,8 @@ class ChristmasPainter extends CustomPainter {
 
     // رسم الفرو على القبعة
     final Paint furPaint = Paint()..color = Colors.white;
-    canvas.drawCircle(Offset(size.width / 2, size.height / 2 - 85), 15, furPaint);
+    canvas.drawCircle(
+        Offset(size.width / 2, size.height / 2 - 85), 15, furPaint);
   }
 
   @override
@@ -94,7 +88,6 @@ class ChristmasPainter extends CustomPainter {
   }
 }
 
-// **CustomPainter** لرسم هلال رمضان
 class RamadanPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -105,7 +98,11 @@ class RamadanPainter extends CustomPainter {
     // رسم الهلال
     Path path = Path();
     path.moveTo(size.width / 2, size.height / 2);
-    path.addArc(Rect.fromCircle(center: Offset(size.width / 2, size.height / 2), radius: 100), -pi / 3, 2 * pi);
+    path.addArc(
+        Rect.fromCircle(
+            center: Offset(size.width / 2, size.height / 2), radius: 100),
+        -pi / 3,
+        2 * pi);
     path.close();
     canvas.drawPath(path, paint);
 
@@ -120,14 +117,12 @@ class RamadanPainter extends CustomPainter {
   }
 }
 
-// **CustomPainter** لرسم تأثير افتراضي في حالة عدم وجود عطلة
 class DefaultPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final Paint paint = Paint()..color = Colors.grey.shade300;
-    canvas.drawRect(Offset(0, 0) & size, paint); // رسم مستطيل رمادي
+    canvas.drawRect(Offset(0, 0) & size, paint);
 
-    // إضافة بعض التأثيرات المميزة
     final Paint circlePaint = Paint()..color = Colors.yellow.withOpacity(0.5);
     canvas.drawCircle(Offset(size.width / 2, size.height / 2), 50, circlePaint);
   }
@@ -140,6 +135,6 @@ class DefaultPainter extends CustomPainter {
 
 void main() {
   runApp(MaterialApp(
-    home: SeasonalAnimations(), // التأثيرات ستظهر في الصفحة الرئيسية
+    home: SeasonalAnimations(),
   ));
 }

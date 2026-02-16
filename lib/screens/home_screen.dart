@@ -13,7 +13,6 @@ import '../widgets/hex_color.dart';
 class HomeScreen extends StatelessWidget {
   HomeScreen({super.key});
 
-  // ✅ لا تعمل Get.put هنا أبداً (لأنك تضعه في main permanent)
   final HomeController controller = Get.find<HomeController>();
 
   @override
@@ -22,12 +21,10 @@ class HomeScreen extends StatelessWidget {
     final isTablet = screenWidth > 600;
 
     return Obx(() {
-      // ✅ نأخذ admin مرة واحدة
       final admin = controller.adminData.value;
 
       final bgColor = (admin?.color ?? '').trim();
-      final appBarColor =
-      bgColor.isNotEmpty ? HexColor(bgColor) : Colors.white;
+      final appBarColor = bgColor.isNotEmpty ? HexColor(bgColor) : Colors.white;
 
       return Scaffold(
         appBar: AppBar(
@@ -36,7 +33,7 @@ class HomeScreen extends StatelessWidget {
           elevation: 0,
           actions: [
             IconButton(
-              icon: const Icon(Icons.refresh,color: Colors.white),
+              icon: const Icon(Icons.refresh, color: Colors.white),
               onPressed: () => controller.refreshData(),
             ),
           ],
@@ -72,7 +69,8 @@ class _HomeBody extends StatelessWidget {
       }
 
       final bgColorStr = (admin.backgroundColor).trim();
-      final bgColor = bgColorStr.isNotEmpty ? HexColor(bgColorStr) : Colors.grey;
+      final bgColor =
+          bgColorStr.isNotEmpty ? HexColor(bgColorStr) : Colors.grey;
 
       final hasLocalBg = controller.backgroundPath.value.isNotEmpty &&
           File(controller.backgroundPath.value).existsSync();
@@ -84,50 +82,37 @@ class _HomeBody extends StatelessWidget {
       return SizedBox.expand(
         child: Stack(
           children: [
-            // ✅ مؤثرات موسمية
             const Positioned.fill(child: SeasonalAnimations()),
-
-            // ✅ الخلفية
             Positioned.fill(
               child: Container(
                 decoration: BoxDecoration(
                   color: bgColor,
                   image: (hasLocalBg || bgNetwork != null)
                       ? DecorationImage(
-                    image: hasLocalBg
-                        ? FileImage(File(controller.backgroundPath.value))
-                        : NetworkImage(bgNetwork!) as ImageProvider,
-                    fit: BoxFit.cover,
-                  )
+                          image: hasLocalBg
+                              ? FileImage(File(controller.backgroundPath.value))
+                              : NetworkImage(bgNetwork!) as ImageProvider,
+                          fit: BoxFit.cover,
+                        )
                       : null,
                 ),
               ),
             ),
-
-            // ✅ المحتوى
             SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   const SizedBox(height: 10),
-
-                  // ✅ cover
                   _CoverCard(
                     isTablet: isTablet,
                     backgroundColor: bgColorStr,
                     localPath: controller.coverPath.value,
                     networkUrl: "https://api.menu.sy/storage${admin.cover}",
                   ),
-
                   const SizedBox(height: 20),
-
-                  // ✅ social icons
                   _SocialRow(admin: admin, isTablet: isTablet),
-
                   const SizedBox(height: 40),
-
-                  // ✅ message
                   if ((admin.messageInHomePage ?? '').trim().isNotEmpty)
                     Text(
                       admin.messageInHomePage!,
@@ -137,36 +122,29 @@ class _HomeBody extends StatelessWidget {
                         color: admin.color.isNotEmpty
                             ? HexColor(admin.color)
                             : Colors.black,
-                        fontFamily: admin.font.isNotEmpty
-                            ? admin.font
-                            : 'Satisfy',
+                        fontFamily:
+                            admin.font.isNotEmpty ? admin.font : 'Satisfy',
                       ),
                     ),
-
                   const SizedBox(height: 30),
-
-                  // ✅ logo
                   Center(
                     child: AnimatedLogo(
                       localPath: controller.logoHomePagePath.value.isNotEmpty
                           ? controller.logoHomePagePath.value
                           : controller.logoPath.value,
                       networkUrl:
-                      "https://api.menu.sy/storage${admin.logoHomePage ?? ''}",
+                          "https://api.menu.sy/storage${admin.logoHomePage ?? ''}",
                       isTablet: isTablet,
                       logoShape: (admin.logoShape == null)
                           ? "circle"
                           : admin.logoShape == 1
-                          ? "circle"
-                          : admin.logoShape == 2
-                          ? "rectangle"
-                          : "square",
+                              ? "circle"
+                              : admin.logoShape == 2
+                                  ? "rectangle"
+                                  : "square",
                     ),
                   ),
-
                   const SizedBox(height: 40),
-
-                  // ✅ next
                   ElevatedButton(
                     onPressed: () => Get.toNamed('/admin-categories'),
                     style: ElevatedButton.styleFrom(
@@ -187,16 +165,14 @@ class _HomeBody extends StatelessWidget {
                       style: TextStyle(
                         fontSize: isTablet ? 20 : 16,
                         fontWeight: FontWeight.bold,
-                        fontFamily: admin.font.isNotEmpty
-                            ? admin.font
-                            : 'Roboto',
+                        fontFamily:
+                            admin.font.isNotEmpty ? admin.font : 'Roboto',
                         color: admin.backgroundColor.isNotEmpty
                             ? HexColor(admin.backgroundColor)
                             : Colors.white,
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 40),
                 ],
               ),
@@ -223,7 +199,8 @@ class _CoverCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = backgroundColor.isNotEmpty ? HexColor(backgroundColor) : Colors.grey;
+    final bg =
+        backgroundColor.isNotEmpty ? HexColor(backgroundColor) : Colors.grey;
 
     return Container(
       height: isTablet ? 300 : 200,
@@ -252,7 +229,7 @@ class _CoverCard extends StatelessWidget {
         File(localPath),
         fit: BoxFit.cover,
         errorBuilder: (_, __, ___) =>
-        const Center(child: Icon(Icons.broken_image, color: Colors.red)),
+            const Center(child: Icon(Icons.broken_image, color: Colors.red)),
       );
     }
 
@@ -268,7 +245,7 @@ class _CoverCard extends StatelessWidget {
         return const Center(child: CircularProgressIndicator());
       },
       errorBuilder: (_, __, ___) =>
-      const Center(child: Icon(Icons.broken_image, color: Colors.red)),
+          const Center(child: Icon(Icons.broken_image, color: Colors.red)),
     );
   }
 }
@@ -279,7 +256,7 @@ class _SocialRow extends StatelessWidget {
     required this.isTablet,
   });
 
-  final dynamic admin; // نفس نوع admin عندك
+  final dynamic admin;
   final bool isTablet;
 
   @override
@@ -315,19 +292,18 @@ class _SocialRow extends StatelessWidget {
   }
 
   Widget _buildSocialIcon(
-      IconData icon,
-      String url,
-      admin, {
-        bool isTablet = false,
-      }) {
+    IconData icon,
+    String url,
+    admin, {
+    bool isTablet = false,
+  }) {
     final iconSize = isTablet ? 36.0 : 24.0;
 
     return IconButton(
       icon: FaIcon(icon, size: iconSize),
       color: admin.color.isNotEmpty ? HexColor(admin.color) : Colors.black,
       onPressed: () async {
-        final formattedUrl =
-        url.startsWith('http') ? url : 'https://$url';
+        final formattedUrl = url.startsWith('http') ? url : 'https://$url';
         if (await canLaunchUrlString(formattedUrl)) {
           await launchUrlString(
             formattedUrl,

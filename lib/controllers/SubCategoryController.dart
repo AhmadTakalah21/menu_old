@@ -30,8 +30,7 @@ class SubCategoryController extends GetxController {
 
   final HomeController homeController = Get.find<HomeController>();
 
-  // ✅ مفاتيح الكاش
-  static const _kSubcategoriesData = 'subcategoriesData_v1'; // خليه versioned
+  static const _kSubcategoriesData = 'subcategoriesData_v1';
   static const _kSubcategoriesUpdatedAt = 'subcategoriesUpdatedAt_v1';
 
   String get _storageBase => 'https://api.menu.sy/storage';
@@ -42,11 +41,9 @@ class SubCategoryController extends GetxController {
 
     final args = Get.arguments;
 
-    // ✅ 1) args ممكن يكون null أو مش Map
     final Map<String, dynamic> mapArgs =
-    (args is Map) ? Map<String, dynamic>.from(args) : <String, dynamic>{};
+        (args is Map) ? Map<String, dynamic>.from(args) : <String, dynamic>{};
 
-    // ✅ 2) adminModel: تحويل آمن من Map<dynamic,dynamic> إلى Map<String,dynamic>
     final dynamic rawAdmin = mapArgs['adminModel'];
 
     if (rawAdmin is AdminModel) {
@@ -57,11 +54,11 @@ class SubCategoryController extends GetxController {
       adminModel = AdminModel.fromJson(<String, dynamic>{});
     }
 
-    // ✅ 3) masterId: تحويل آمن (قد يأتي String أو int أو null)
     final dynamic rawMasterId = mapArgs['masterId'];
     masterId = int.tryParse(rawMasterId?.toString() ?? '') ?? 0;
 
-    backgroundColor.value = (adminModel.backgroundColor ?? '#FFFFFF').toString();
+    backgroundColor.value =
+        (adminModel.backgroundColor ?? '#FFFFFF').toString();
     fontColor.value = (adminModel.fColorSub ?? '#000000').toString();
     fontName.value = (adminModel.font ?? 'Roboto').toString();
 
@@ -71,12 +68,10 @@ class SubCategoryController extends GetxController {
       return;
     }
 
-    // ✅ لا تعمل ever داخل onInit بدون حفظ الـworker (حتى لا يتكرر)
     ever(AppLocale.language, (_) => initializeData());
 
     initializeData();
   }
-
 
   Future<void> initializeData() async {
     isLoading(true);
@@ -88,7 +83,7 @@ class SubCategoryController extends GetxController {
       if (isConnected) {
         final ok = await _fetchFromServer();
         if (!ok) {
-          await _loadFromLocal(); // fallback
+          await _loadFromLocal();
         }
       } else {
         await _loadFromLocal();
@@ -112,7 +107,6 @@ class SubCategoryController extends GetxController {
       return true;
     }
 
-    // ✅ تنزيل الصور محليًا (بدون حذف القديم إذا موجود)
     for (final s in list) {
       final img = s.imageUrl.toString();
       if (img.trim().isEmpty) continue;
@@ -133,7 +127,6 @@ class SubCategoryController extends GetxController {
   Future<void> _saveToLocal(List<SubCategory> list) async {
     final prefs = await SharedPreferences.getInstance();
 
-    // نخزن Map: { masterId: [..] }
     final Map<String, dynamic> all = {};
 
     final existing = prefs.getString(_kSubcategoriesData);
@@ -146,7 +139,6 @@ class SubCategoryController extends GetxController {
     all[masterId.toString()] = list.map((e) => e.toJson()).toList();
     await prefs.setString(_kSubcategoriesData, json.encode(all));
 
-    // updatedAt per masterId
     final Map<String, dynamic> updated = {};
     final existingUpdated = prefs.getString(_kSubcategoriesUpdatedAt);
     if (existingUpdated != null && existingUpdated.isNotEmpty) {
@@ -181,7 +173,6 @@ class SubCategoryController extends GetxController {
         .map((e) => SubCategory.fromJson(e as Map<String, dynamic>))
         .toList();
 
-    // ✅ ربط صور محلية إن وجدت
     final dir = await getApplicationDocumentsDirectory();
     for (final s in list) {
       final img = s.imageUrl.toString();
@@ -190,7 +181,6 @@ class SubCategoryController extends GetxController {
         continue;
       }
 
-      // نفس اسم الملف اللي نخزّنه
       final netUrl = _completeStorageUrl(img);
       final ext = _getImageExtension(netUrl);
       final fileName = 'subCategory_${s.id}$ext';
@@ -204,7 +194,6 @@ class SubCategoryController extends GetxController {
 
   String _completeStorageUrl(String url) {
     if (url.startsWith('http')) return url;
-    // غالباً API يرجع "/Admin/..." ضمن storage
     final clean = url.startsWith('/') ? url : '/$url';
     return '$_storageBase$clean';
   }
@@ -225,7 +214,6 @@ class SubCategoryController extends GetxController {
       final dir = await getApplicationDocumentsDirectory();
       final file = File('${dir.path}/$fileName');
 
-      // ✅ إذا موجودة مسبقاً لا تعيد تحميل
       if (file.existsSync()) return file.path;
 
       final httpClient = HttpClient();

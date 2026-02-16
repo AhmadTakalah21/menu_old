@@ -2,13 +2,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 class CachedImageWidget extends StatelessWidget {
-  final String imageUrl; // رابط الصورة
-  final String localPath; // المسار المحلي للصورة
-  final double? height; // الارتفاع الاختياري
-  final double? width; // العرض الاختياري
-  final BoxFit fit; // نمط ملء الصورة
-  final Widget? placeholder; // عنصر يظهر أثناء التحميل
-  final Widget? errorWidget; // عنصر يظهر في حال وجود خطأ
+  final String imageUrl;
+  final String localPath;
+  final double? height;
+  final double? width;
+  final BoxFit fit;
+  final Widget? placeholder;
+  final Widget? errorWidget;
 
   const CachedImageWidget({
     Key? key,

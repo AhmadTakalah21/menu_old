@@ -1,4 +1,3 @@
-// ItemScreen.dart
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -156,7 +155,7 @@ class ItemScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(20),
                             child: CachedImageWidget(
                               imageUrl: net,
-                              localPath: local, // ✅ مهم جداً للأوفلاين
+                              localPath: local,
                               fit: BoxFit.cover,
                               placeholder: const Center(child: CircularProgressIndicator()),
                               errorWidget: const Icon(Icons.error, color: Colors.red),
@@ -287,10 +286,10 @@ class ItemScreen extends StatelessWidget {
                           height: h * 0.30,
                           width: double.infinity,
                           child: InteractiveViewer(
-                            panEnabled: true,        // تحريك الصورة
-                            scaleEnabled: true,      // تكبير/تصغير
+                            panEnabled: true,
+                            scaleEnabled: true,
                             minScale: 1.0,
-                            maxScale: 5.0,           // درجة التكبير
+                            maxScale: 5.0,
                             child: (imagePath.startsWith('/') && File(imagePath).existsSync())
                                 ? Image.file(
                               File(imagePath),

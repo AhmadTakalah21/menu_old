@@ -10,7 +10,6 @@ class SubCategoryService {
   final http.Client _client;
 
   Uri _uri(String path, Map<String, String> query) {
-    // AppConfig.baseUrl = https://menu.sy/user_api
     final base = Uri.parse(AppConfig.baseUrl);
     return base.replace(
       path: base.path.endsWith('/')
@@ -20,7 +19,8 @@ class SubCategoryService {
     );
   }
 
-  Future<SubCategoryResponse?> fetchSubCategories({required int masterId}) async {
+  Future<SubCategoryResponse?> fetchSubCategories(
+      {required int masterId}) async {
     if (masterId <= 0) return null;
 
     final url = _uri('/show_master_categories', {
@@ -28,15 +28,13 @@ class SubCategoryService {
     });
 
     try {
-      final response = await _client
-          .get(
+      final response = await _client.get(
         url,
         headers: {
           'Accept': 'application/json',
-          'language': AppLocale.language.value, // ✅ لغة موحدة
+          'language': AppLocale.language.value,
         },
-      )
-          .timeout(const Duration(seconds: 12));
+      ).timeout(const Duration(seconds: 12));
 
       if (response.statusCode != 200) return null;
 

@@ -12,23 +12,19 @@ class AdminService {
   Future<AdminModel?> fetchAdminData({required String adminName}) async {
     final name = adminName.trim();
     if (name.isEmpty) return null;
-
-    // ✅ الاعتماد على baseUrl من AppConfig
     final url = Uri.parse(
       '${AppConfig.baseUrl}/show_admin_by_name'
-          '?adminName=${Uri.encodeComponent(name)}',
+      '?adminName=${Uri.encodeComponent(name)}',
     );
 
     try {
-      final response = await _client
-          .get(
+      final response = await _client.get(
         url,
         headers: {
           'Accept': 'application/json',
-          'language': AppLocale.language.value, // ✅ لغة موحدة لكل المشروع
+          'language': AppLocale.language.value,
         },
-      )
-          .timeout(const Duration(seconds: 12));
+      ).timeout(const Duration(seconds: 12));
 
       if (response.statusCode != 200) {
         return null;
@@ -44,7 +40,6 @@ class AdminService {
 
       return AdminModel.fromJson(data);
     } catch (e) {
-      // يمكنك لاحقًا ربط Logger هنا
       return null;
     }
   }

@@ -1,4 +1,3 @@
-
 class Item {
   final int id;
   final String name;
@@ -40,8 +39,8 @@ class Item {
       description2: json['description2'] ?? '',
       index: json['index'] ?? 0,
       itemImages: (json['item_images'] as List?)
-          ?.map((imageJson) => ImageUrl.fromJson(imageJson))
-          .toList() ??
+              ?.map((imageJson) => ImageUrl.fromJson(imageJson))
+              .toList() ??
           [],
       isActive: json['is_active'] ?? 0,
       isPanorama: json['is_panorama'] ?? 0,

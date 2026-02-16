@@ -19,7 +19,8 @@ class AdminCategoriesScreen extends StatelessWidget {
   AdminCategoriesScreen({super.key});
 
   final HomeController homeController = Get.find<HomeController>();
-  final AdminCategoriesController controller = Get.find<AdminCategoriesController>();
+  final AdminCategoriesController controller =
+      Get.find<AdminCategoriesController>();
 
   String get _storageBase => 'https://api.menu.sy/storage';
 
@@ -34,9 +35,10 @@ class AdminCategoriesScreen extends StatelessWidget {
       return Scaffold(
         appBar: AppBar(
           elevation: 0,
-          backgroundColor: _safeHex(admin?.color, fallback: Colors.amber.shade100),
+          backgroundColor:
+              _safeHex(admin?.color, fallback: Colors.amber.shade100),
           iconTheme: const IconThemeData(
-            color: Colors.white, // لون زر الرجوع
+            color: Colors.white,
           ),
           title: Row(
             children: [
@@ -74,7 +76,8 @@ class AdminCategoriesScreen extends StatelessWidget {
                   return SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     child: ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                      constraints:
+                          BoxConstraints(minHeight: constraints.maxHeight),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16.0),
                         child: Column(
@@ -106,10 +109,6 @@ class AdminCategoriesScreen extends StatelessWidget {
     });
   }
 
-  // =========================
-  // AppBar
-  // =========================
-
   Widget _buildSmallLogo(dynamic admin) {
     final local = homeController.logoPath.value;
     if (local.isNotEmpty && File(local).existsSync()) {
@@ -119,13 +118,15 @@ class AdminCategoriesScreen extends StatelessWidget {
           width: 50,
           height: 50,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const Icon(Icons.error, color: Colors.red),
+          errorBuilder: (_, __, ___) =>
+              const Icon(Icons.error, color: Colors.red),
         ),
       );
     }
 
     final logoNet = (admin?.logo ?? '').toString();
-    final fallback = "https://api.menu.sy/storage/Admin/admin/Profile/83544570925am.jpg";
+    final fallback =
+        "https://api.menu.sy/storage/Admin/admin/Profile/83544570925am.jpg";
     final url = logoNet.isNotEmpty ? "$_storageBase$logoNet" : fallback;
 
     return ClipOval(
@@ -134,8 +135,11 @@ class AdminCategoriesScreen extends StatelessWidget {
         width: 50,
         height: 50,
         fit: BoxFit.cover,
-        loadingBuilder: (_, child, p) => p == null ? child : const Center(child: CircularProgressIndicator()),
-        errorBuilder: (_, __, ___) => const Icon(Icons.error, color: Colors.red),
+        loadingBuilder: (_, child, p) => p == null
+            ? child
+            : const Center(child: CircularProgressIndicator()),
+        errorBuilder: (_, __, ___) =>
+            const Icon(Icons.error, color: Colors.red),
       ),
     );
   }
@@ -160,12 +164,8 @@ class AdminCategoriesScreen extends StatelessWidget {
     Get.updateLocale(Locale(langCode));
     AppLocale.language.value = langCode;
 
-    controller.updateLanguage(langCode); // إعادة تحميل بيانات الصفحة حسب اللغة
+    controller.updateLanguage(langCode);
   }
-
-  // =========================
-  // Background
-  // =========================
 
   Widget _buildBackground(dynamic admin) {
     final bgColor = _safeHex(admin?.backgroundColor, fallback: Colors.white);
@@ -180,7 +180,9 @@ class AdminCategoriesScreen extends StatelessWidget {
       return Image.network(
         "$_storageBase$net",
         fit: BoxFit.cover,
-        loadingBuilder: (_, child, p) => p == null ? child : const Center(child: CircularProgressIndicator()),
+        loadingBuilder: (_, child, p) => p == null
+            ? child
+            : const Center(child: CircularProgressIndicator()),
         errorBuilder: (_, __, ___) => Container(color: bgColor),
       );
     }
@@ -188,11 +190,8 @@ class AdminCategoriesScreen extends StatelessWidget {
     return Container(color: bgColor);
   }
 
-  // =========================
-  // Top slider
-  // =========================
-
-  Widget _buildTopSlider(BuildContext context, dynamic admin, bool isTablet, Size size) {
+  Widget _buildTopSlider(
+      BuildContext context, dynamic admin, bool isTablet, Size size) {
     if (admin == null) return const SizedBox.shrink();
 
     final cover = (admin.cover ?? '').toString();
@@ -201,7 +200,8 @@ class AdminCategoriesScreen extends StatelessWidget {
     final bad = (admin.badImage ?? '').toString();
 
     final hasCover = cover.isNotEmpty;
-    final hasRateImages = perfect.isNotEmpty && good.isNotEmpty && bad.isNotEmpty;
+    final hasRateImages =
+        perfect.isNotEmpty && good.isNotEmpty && bad.isNotEmpty;
 
     if (!hasCover && !hasRateImages) return const SizedBox.shrink();
 
@@ -222,9 +222,10 @@ class AdminCategoriesScreen extends StatelessWidget {
             GestureDetector(
               onTap: () {
                 final localCover = controller.coverImagePath.value;
-                final imagePath = (localCover.isNotEmpty && File(localCover).existsSync())
-                    ? localCover
-                    : "$_storageBase$cover";
+                final imagePath =
+                    (localCover.isNotEmpty && File(localCover).existsSync())
+                        ? localCover
+                        : "$_storageBase$cover";
                 _showImageDialog(context, imagePath);
               },
               child: ClipRRect(
@@ -234,14 +235,17 @@ class AdminCategoriesScreen extends StatelessWidget {
                   width: double.infinity,
                   height: h,
                   fit: BoxFit.cover,
-                  placeholder: (_, __) => const Center(child: CircularProgressIndicator()),
-                  errorWidget: (_, __, ___) => const Icon(Icons.error, color: Colors.red),
+                  placeholder: (_, __) =>
+                      const Center(child: CircularProgressIndicator()),
+                  errorWidget: (_, __, ___) =>
+                      const Icon(Icons.error, color: Colors.red),
                 ),
               ),
             ),
           if (hasRateImages)
             GestureDetector(
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RatingPage())),
+              onTap: () => Navigator.push(
+                  context, MaterialPageRoute(builder: (_) => RatingPage())),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
@@ -249,7 +253,10 @@ class AdminCategoriesScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
-                    boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.35), blurRadius: 8)],
+                    boxShadow: [
+                      BoxShadow(
+                          color: Colors.grey.withOpacity(0.35), blurRadius: 8)
+                    ],
                   ),
                   child: Column(
                     children: [
@@ -258,38 +265,53 @@ class AdminCategoriesScreen extends StatelessWidget {
                         style: TextStyle(
                           fontSize: isTablet ? 28 : 20,
                           fontWeight: FontWeight.bold,
-                          fontFamily: (admin.font ?? '').toString().isNotEmpty ? admin.font : 'Roboto',
+                          fontFamily: (admin.font ?? '').toString().isNotEmpty
+                              ? admin.font
+                              : 'Roboto',
                           color: _safeHex(admin.color, fallback: Colors.black),
                         ),
                       ),
                       SizedBox(height: isTablet ? 60 : 40),
                       SizedBox(
-                        height: isTablet ? size.height * 0.14 : size.height * 0.13,
+                        height:
+                            isTablet ? size.height * 0.14 : size.height * 0.13,
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             CachedNetworkImage(
                               imageUrl: "$_storageBase$perfect",
-                              width: isTablet ? size.width * 0.23 : size.width * 0.218,
+                              width: isTablet
+                                  ? size.width * 0.23
+                                  : size.width * 0.218,
                               fit: BoxFit.cover,
-                              placeholder: (_, __) => const Center(child: CircularProgressIndicator()),
-                              errorWidget: (_, __, ___) => const Icon(Icons.error, color: Colors.red),
+                              placeholder: (_, __) => const Center(
+                                  child: CircularProgressIndicator()),
+                              errorWidget: (_, __, ___) =>
+                                  const Icon(Icons.error, color: Colors.red),
                             ),
                             const SizedBox(width: 20),
                             CachedNetworkImage(
                               imageUrl: "$_storageBase$good",
-                              width: isTablet ? size.width * 0.23 : size.width * 0.218,
+                              width: isTablet
+                                  ? size.width * 0.23
+                                  : size.width * 0.218,
                               fit: BoxFit.cover,
-                              placeholder: (_, __) => const Center(child: CircularProgressIndicator()),
-                              errorWidget: (_, __, ___) => const Icon(Icons.error, color: Colors.red),
+                              placeholder: (_, __) => const Center(
+                                  child: CircularProgressIndicator()),
+                              errorWidget: (_, __, ___) =>
+                                  const Icon(Icons.error, color: Colors.red),
                             ),
                             const SizedBox(width: 20),
                             CachedNetworkImage(
                               imageUrl: "$_storageBase$bad",
-                              width: isTablet ? size.width * 0.23 : size.width * 0.24,
+                              width: isTablet
+                                  ? size.width * 0.23
+                                  : size.width * 0.24,
                               fit: BoxFit.cover,
-                              placeholder: (_, __) => const Center(child: CircularProgressIndicator()),
-                              errorWidget: (_, __, ___) => const Icon(Icons.error, color: Colors.red),
+                              placeholder: (_, __) => const Center(
+                                  child: CircularProgressIndicator()),
+                              errorWidget: (_, __, ___) =>
+                                  const Icon(Icons.error, color: Colors.red),
                             ),
                           ],
                         ),
@@ -304,11 +326,8 @@ class AdminCategoriesScreen extends StatelessWidget {
     );
   }
 
-  // =========================
-  // Ads slider
-  // =========================
-
-  Widget _buildAdsSlider(BuildContext context, List ads, bool isTablet, Size size) {
+  Widget _buildAdsSlider(
+      BuildContext context, List ads, bool isTablet, Size size) {
     final validAds = ads.where((ad) {
       final local = (ad.localImagePath ?? '').toString();
       final net = (ad.imageUrl ?? '').toString();
@@ -332,7 +351,9 @@ class AdminCategoriesScreen extends StatelessWidget {
               final net = (ad.imageUrl ?? '').toString();
               final hasLocal = local.isNotEmpty && File(local).existsSync();
 
-              final imageUrl = (!hasLocal && net.trim().isNotEmpty) ? "$_storageBase$net" : '';
+              final imageUrl = (!hasLocal && net.trim().isNotEmpty)
+                  ? "$_storageBase$net"
+                  : '';
               final title = (ad.title ?? '').toString().trim();
               final hideDate = (ad.hideDate ?? 0) == 1;
 
@@ -359,22 +380,22 @@ class AdminCategoriesScreen extends StatelessWidget {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          // الصورة (أوفلاين/أونلاين)
                           CachedImageWidget(
                             imageUrl: imageUrl,
                             localPath: local,
                             fit: BoxFit.cover,
-                            placeholder: const Center(child: CircularProgressIndicator()),
-                            errorWidget: const Icon(Icons.error, color: Colors.red),
+                            placeholder: const Center(
+                                child: CircularProgressIndicator()),
+                            errorWidget:
+                                const Icon(Icons.error, color: Colors.red),
                           ),
-
-                          // Gradient overlay (أسفل) لقراءة النص
                           Positioned(
                             left: 0,
                             right: 0,
                             bottom: 0,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 12),
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   begin: Alignment.topCenter,
@@ -401,8 +422,14 @@ class AdminCategoriesScreen extends StatelessWidget {
                                       ),
                                     ),
                                   if (!hideDate &&
-                                      (ad.fromDate ?? '').toString().trim().isNotEmpty &&
-                                      (ad.toDate ?? '').toString().trim().isNotEmpty)
+                                      (ad.fromDate ?? '')
+                                          .toString()
+                                          .trim()
+                                          .isNotEmpty &&
+                                      (ad.toDate ?? '')
+                                          .toString()
+                                          .trim()
+                                          .isNotEmpty)
                                     Padding(
                                       padding: const EdgeInsets.only(top: 4),
                                       child: Text(
@@ -420,22 +447,23 @@ class AdminCategoriesScreen extends StatelessWidget {
                               ),
                             ),
                           ),
-
-                          // شارة صغيرة أعلى (اختياري)
                           Positioned(
                             top: 12,
                             right: 12,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 6),
                               decoration: BoxDecoration(
                                 color: Colors.black.withOpacity(0.35),
                                 borderRadius: BorderRadius.circular(999),
-                                border: Border.all(color: Colors.white.withOpacity(0.25)),
+                                border: Border.all(
+                                    color: Colors.white.withOpacity(0.25)),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.campaign, size: 16, color: Colors.white),
+                                  const Icon(Icons.campaign,
+                                      size: 16, color: Colors.white),
                                   const SizedBox(width: 6),
                                   Text(
                                     "Ad",
@@ -464,7 +492,8 @@ class AdminCategoriesScreen extends StatelessWidget {
               enlargeCenterPage: true,
               enlargeStrategy: CenterPageEnlargeStrategy.scale,
               viewportFraction: isTablet ? 0.82 : 0.92,
-              onPageChanged: (index, reason) => controller.adIndex.value = index,
+              onPageChanged: (index, reason) =>
+                  controller.adIndex.value = index,
             ),
           ),
         ),
@@ -494,10 +523,6 @@ class AdminCategoriesScreen extends StatelessWidget {
     );
   }
 
-  // =========================
-  // Categories Grid
-  // =========================
-
   Widget _buildCategoriesGrid({
     required BuildContext context,
     required dynamic admin,
@@ -505,7 +530,9 @@ class AdminCategoriesScreen extends StatelessWidget {
     required List categories,
   }) {
     if (categories.isEmpty) {
-      return const Center(child: Padding(padding: EdgeInsets.only(top: 40), child: Text("No categories")));
+      return const Center(
+          child: Padding(
+              padding: EdgeInsets.only(top: 40), child: Text("No categories")));
     }
 
     final isAr = (Get.locale?.languageCode ?? 'en') == 'ar';
@@ -527,7 +554,9 @@ class AdminCategoriesScreen extends StatelessWidget {
         final title = (isAr ? c.nameAr : c.nameEn).toString();
         final local = (c.localImagePath ?? '').toString();
         final img = (c.imageUrl ?? '').toString();
-        final net = img.isNotEmpty ? "$_storageBase${img.startsWith('/') ? img : '/$img'}" : '';
+        final net = img.isNotEmpty
+            ? "$_storageBase${img.startsWith('/') ? img : '/$img'}"
+            : '';
 
         return GestureDetector(
           onTap: () {
@@ -539,7 +568,8 @@ class AdminCategoriesScreen extends StatelessWidget {
           },
           child: Card(
             color: _safeHex(admin?.color, fallback: Colors.amber.shade100),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             elevation: 6,
             child: Padding(
               padding: const EdgeInsets.all(8.0),
@@ -552,7 +582,8 @@ class AdminCategoriesScreen extends StatelessWidget {
                         imageUrl: local.isNotEmpty ? '' : net,
                         localPath: local,
                         fit: BoxFit.cover,
-                        placeholder: const Center(child: CircularProgressIndicator()),
+                        placeholder:
+                            const Center(child: CircularProgressIndicator()),
                         errorWidget: const Icon(Icons.error, color: Colors.red),
                       ),
                     ),
@@ -566,8 +597,11 @@ class AdminCategoriesScreen extends StatelessWidget {
                     style: TextStyle(
                       fontSize: isTablet ? 18 : 16,
                       fontWeight: FontWeight.bold,
-                      fontFamily: (admin?.font ?? '').toString().isNotEmpty ? admin.font : 'Roboto',
-                      color: _safeHex(admin?.backgroundColor, fallback: Colors.black),
+                      fontFamily: (admin?.font ?? '').toString().isNotEmpty
+                          ? admin.font
+                          : 'Roboto',
+                      color: _safeHex(admin?.backgroundColor,
+                          fallback: Colors.black),
                     ),
                   ),
                 ],
@@ -579,18 +613,14 @@ class AdminCategoriesScreen extends StatelessWidget {
     );
   }
 
-  // =========================
-  // Dialog
-  // =========================
-
   void _showImageDialog(
-      BuildContext context,
-      String imagePath, {
-        String? title,
-        String? fromDate,
-        String? toDate,
-        bool hideDate = false,
-      }) {
+    BuildContext context,
+    String imagePath, {
+    String? title,
+    String? fromDate,
+    String? toDate,
+    bool hideDate = false,
+  }) {
     showDialog(
       context: context,
       builder: (_) {
@@ -609,29 +639,33 @@ class AdminCategoriesScreen extends StatelessWidget {
                   children: [
                     (imagePath.startsWith('/') && File(imagePath).existsSync())
                         ? ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.file(
-                        File(imagePath),
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(Icons.error, color: Colors.red),
-                      ),
-                    )
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.file(
+                              File(imagePath),
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) =>
+                                  const Icon(Icons.error, color: Colors.red),
+                            ),
+                          )
                         : ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.network(
-                        imagePath,
-                        fit: BoxFit.cover,
-                        loadingBuilder: (_, child, p) => p == null
-                            ? child
-                            : const Center(child: CircularProgressIndicator()),
-                        errorBuilder: (_, __, ___) => const Icon(Icons.error, color: Colors.red),
-                      ),
-                    ),
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.network(
+                              imagePath,
+                              fit: BoxFit.cover,
+                              loadingBuilder: (_, child, p) => p == null
+                                  ? child
+                                  : const Center(
+                                      child: CircularProgressIndicator()),
+                              errorBuilder: (_, __, ___) =>
+                                  const Icon(Icons.error, color: Colors.red),
+                            ),
+                          ),
                     const SizedBox(height: 10),
                     if (title != null && title.isNotEmpty)
                       Text(
                         title,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold),
                         textAlign: TextAlign.center,
                       ),
                     if (!hideDate && fromDate != null && toDate != null)
@@ -653,10 +687,6 @@ class AdminCategoriesScreen extends StatelessWidget {
       },
     );
   }
-
-  // =========================
-  // Helpers
-  // =========================
 
   Color _safeHex(String? hex, {required Color fallback}) {
     if (hex == null || hex.trim().isEmpty) return fallback;

@@ -7,25 +7,21 @@ import 'controllers/home_controller.dart';
 import 'Configuration/app_config.dart';
 import 'Configuration/app_locale.dart';
 
-const String? kManualRestaurantName = 'Galliard Resto-Lounge';
-
+const String? kManualRestaurantName = 'Versailles café';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final prefs = await SharedPreferences.getInstance();
 
-  // ✅ لغة التطبيق
   final savedLanguage = (prefs.getString('language') ?? 'en').trim();
   AppLocale.setLanguage(savedLanguage);
 
-  // ✅ اسم المطعم (من مكان واحد فقط)
   await AppConfig.init(
-    manualAdminName: kManualRestaurantName, // ✅ هنا تتحكم يدويًا
-    fallback: 'Galliard-Resto-Lounge',                 // ✅ fallback لو ما في أي قيمة
+    manualAdminName: kManualRestaurantName,
+    fallback: 'Galliard-Resto-Lounge',
   );
 
-  // ✅ HomeController واحد دائم للتطبيق
   Get.put(HomeController(), permanent: true);
 
   runApp(MyApp(savedLanguage: savedLanguage));
@@ -49,19 +45,14 @@ class MyApp extends StatelessWidget {
       return GetMaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'Menu App',
-
         initialRoute: AppPages.initial,
         getPages: AppPages.routes,
-
-        // ✅ Theme ديناميكي حسب المطعم
         theme: ThemeData(
           primarySwatch: Colors.amber,
-
           progressIndicatorTheme: ProgressIndicatorThemeData(
-            color: loaderColor, // 🔥 لون اللودينغ حسب المطعم
+            color: loaderColor,
           ),
         ),
-
         locale: Locale(savedLanguage),
         fallbackLocale: const Locale('en'),
         translations: AppTranslations(),
@@ -86,7 +77,8 @@ class AppTranslations extends Translations {
       'using_local_data': 'يتم استخدام البيانات المحلية.',
       'refreshing_data': 'جارٍ تحديث البيانات من الخادم...',
       'data_refreshed': 'تم تحديث البيانات بنجاح.',
-      'error_refreshing': 'حدث خطأ أثناء تحديث البيانات. يتم استخدام البيانات المحلية.',
+      'error_refreshing':
+          'حدث خطأ أثناء تحديث البيانات. يتم استخدام البيانات المحلية.',
     },
   };
 

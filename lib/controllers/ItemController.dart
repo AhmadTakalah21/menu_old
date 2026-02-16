@@ -21,7 +21,6 @@ class ItemController extends GetxController {
   final items = <Item>[].obs;
   final allItems = <Item>[].obs;
 
-  // UI styling (تأتي من arguments)
   final backgroundColor = ''.obs;
   final fontColor = ''.obs;
   final fontName = ''.obs;
@@ -60,16 +59,11 @@ class ItemController extends GetxController {
   Future<void> loadData() async {
     isLoading(true);
     try {
-      // 1) عرض الكاش أولاً
       await _loadLocal();
-
-      // 2) تحديث من السيرفر إذا في نت
       final isConnected = await homeController.isConnectedToInternet();
       if (isConnected) {
         final ok = await _fetchFromServer();
-        if (!ok) {
-          // fallback على الكاش
-        }
+        if (!ok) {}
       }
     } finally {
       isLoading(false);
@@ -77,13 +71,9 @@ class ItemController extends GetxController {
   }
 
   String _cacheKey() {
-    final lang = AppLocale.language.value; // 'en' أو 'ar'
+    final lang = AppLocale.language.value;
     return 'items_${masterId}_${subCategoryId ?? 'all'}_$lang';
   }
-
-  // =========================================================
-  // ✅ Local Cache (Load/Save)
-  // =========================================================
 
   Future<void> _loadLocal() async {
     final prefs = await SharedPreferences.getInstance();
@@ -100,7 +90,6 @@ class ItemController extends GetxController {
         .map((e) => Item.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();
 
-    // ✅ تحقق من وجود ملفات الصور فعلياً
     await _bindLocalImagesIfExist(list);
 
     allItems.assignAll(list);
@@ -132,10 +121,6 @@ class ItemController extends GetxController {
     await prefs.setString(_kItemsUpdatedAt, json.encode(updated));
   }
 
-  // =========================================================
-  // ✅ Server Fetch + Download Images
-  // =========================================================
-
   Future<bool> _fetchFromServer() async {
     final list = await _service.fetchItems(
       masterId: masterId,
@@ -144,7 +129,6 @@ class ItemController extends GetxController {
 
     if (list == null) return false;
 
-    // ✅ نزّل الصور وضع localImagePath قبل الحفظ
     await _downloadAndAttachItemImages(list);
 
     allItems.assignAll(list);
@@ -152,10 +136,6 @@ class ItemController extends GetxController {
     await _saveLocal(list);
     return true;
   }
-
-  // =========================================================
-  // ✅ Images: download + offline binding
-  // =========================================================
 
   Future<void> _downloadAndAttachItemImages(List<Item> list) async {
     final dir = await getApplicationDocumentsDirectory();
@@ -169,7 +149,6 @@ class ItemController extends GetxController {
         final fileName = _buildStableFileName(item.id, url);
         final filePath = '${dir.path}/$fileName';
 
-        // إذا موجود لا تعيد تحميل
         if (File(filePath).existsSync()) {
           img.localImagePath = filePath;
           continue;
@@ -192,12 +171,11 @@ class ItemController extends GetxController {
           continue;
         }
 
-        // لو localImagePath مخزن وجاهز
-        if (img.localImagePath.isNotEmpty && File(img.localImagePath).existsSync()) {
+        if (img.localImagePath.isNotEmpty &&
+            File(img.localImagePath).existsSync()) {
           continue;
         }
 
-        // وإلا احسب نفس اسم الملف الثابت
         final url = _completeStorageUrl(raw);
         final fileName = _buildStableFileName(item.id, url);
         final filePath = '${dir.path}/$fileName';
@@ -210,7 +188,6 @@ class ItemController extends GetxController {
   String _completeStorageUrl(String url) {
     if (url.startsWith('http')) return url;
 
-    // لو API يرجع "/storage/...." لا تضيف storage مرة ثانية
     if (url.startsWith('/storage')) {
       return 'https://api.menu.sy$url';
     }
@@ -220,9 +197,10 @@ class ItemController extends GetxController {
   }
 
   String _buildStableFileName(int itemId, String fullUrl) {
-    // اسم ثابت: item_{id}_{آخر جزء من الرابط}
     final uri = Uri.tryParse(fullUrl);
-    final last = (uri != null && uri.pathSegments.isNotEmpty) ? uri.pathSegments.last : 'img.jpg';
+    final last = (uri != null && uri.pathSegments.isNotEmpty)
+        ? uri.pathSegments.last
+        : 'img.jpg';
 
     final safe = last.replaceAll(RegExp(r'[^\w\.\-]'), '_');
     return 'item_${itemId}_$safe';
@@ -248,10 +226,6 @@ class ItemController extends GetxController {
     }
   }
 
-  // =========================================================
-  // Search
-  // =========================================================
-
   void toggleSearch() {
     isSearching.value = !isSearching.value;
     if (!isSearching.value) {
@@ -270,7 +244,8 @@ class ItemController extends GetxController {
 
     items.assignAll(
       allItems.where((item) {
-        final name = (isAr ? item.nameAr : item.nameEn).toString().toLowerCase();
+        final name =
+            (isAr ? item.nameAr : item.nameEn).toString().toLowerCase();
         return name.contains(q);
       }).toList(),
     );

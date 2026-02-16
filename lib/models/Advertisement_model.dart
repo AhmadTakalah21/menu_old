@@ -6,7 +6,7 @@ class Advertisement {
   final String toDate;
   final int isPanorama;
   final int hideDate;
-  String localImagePath; // متغير لتخزين المسار المحلي للصورة
+  String localImagePath;
 
   Advertisement({
     required this.id,
@@ -16,7 +16,7 @@ class Advertisement {
     required this.toDate,
     required this.isPanorama,
     required this.hideDate,
-    this.localImagePath = '', // قيمة افتراضية إذا لم تكن الصورة مخزنة محليًا
+    this.localImagePath = '',
   });
 
   factory Advertisement.fromJson(Map<String, dynamic> json) {
@@ -28,10 +28,9 @@ class Advertisement {
       toDate: (json['to_date'] ?? '').toString(),
       isPanorama: json['is_panorama'] ?? 0,
       hideDate: json['hide_date'] ?? 0,
-      localImagePath: (json['local_image_path'] ?? '').toString(), // ✅ هنا
+      localImagePath: (json['local_image_path'] ?? '').toString(),
     );
   }
-
 
   Map<String, dynamic> toJson() {
     return {
@@ -42,7 +41,7 @@ class Advertisement {
       'to_date': toDate,
       'is_panorama': isPanorama,
       'hide_date': hideDate,
-      'local_image_path': localImagePath, // التأكد من تضمينه عند الحفظ
+      'local_image_path': localImagePath,
     };
   }
 }

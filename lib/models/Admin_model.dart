@@ -66,7 +66,7 @@ class AdminModel {
   final String badImage;
   final String goodImage;
   final String perfectImage;
-  String localImagePath; // متغير لتخزين المسار المحلي للصورة
+  String localImagePath;
 
   AdminModel({
     required this.id,
@@ -136,14 +136,14 @@ class AdminModel {
     required this.badImage,
     required this.goodImage,
     required this.perfectImage,
-    this.localImagePath = '', // قيمة افتراضية إذا لم تكن الصورة مخزنة محليًا
+    this.localImagePath = '',
   });
 
   factory AdminModel.fromJson(Map<String, dynamic> json) {
     return AdminModel(
       id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
       name: json['name'] ?? '',
-      logo: json['logo']?.toString() ?? '',  // ✅ التأكد من تحويله إلى String
+      logo: json['logo']?.toString() ?? '',
       color: json['color']?.toString() ?? '#FFFFFF',
       backgroundColor: json['background_color']?.toString() ?? '#FFFFFF',
       fColorCategory: json['f_color_category']?.toString() ?? '#000000',
@@ -211,7 +211,7 @@ class AdminModel {
       badImage: json['bad_image']?.toString() ?? '',
       goodImage: json['good_image']?.toString() ?? '',
       perfectImage: json['perfect_image']?.toString() ?? '',
-      localImagePath: '', // ✅ سيتم تحديثه لاحقًا عند تخزين الصورة محليًا
+      localImagePath: '',
     );
   }
 
@@ -285,7 +285,7 @@ class AdminModel {
       'bad_image': badImage,
       'good_image': goodImage,
       'perfect_image': perfectImage,
-      'local_image_path': localImagePath, // التأكد من تضمينه عند الحفظ
+      'local_image_path': localImagePath,
     };
   }
 

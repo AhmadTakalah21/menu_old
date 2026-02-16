@@ -13,7 +13,6 @@ class AppPages {
   static const initial = Routes.home;
 
   static final routes = [
-    /// HOME
     GetPage(
       name: Routes.home,
       page: () => HomeScreen(),
@@ -23,8 +22,6 @@ class AppPages {
         }
       }),
     ),
-
-    /// ADMIN CATEGORIES
     GetPage(
       name: Routes.adminCategories,
       page: () => AdminCategoriesScreen(),
@@ -34,13 +31,12 @@ class AppPages {
         }
 
         if (!Get.isRegistered<AdminCategoriesController>()) {
-          Get.lazyPut<AdminCategoriesController>(() => AdminCategoriesController(), fenix: true);
+          Get.lazyPut<AdminCategoriesController>(
+              () => AdminCategoriesController(),
+              fenix: true);
         }
       }),
     ),
-
-
-    /// SUB CATEGORY (per masterId)
     GetPage(
       name: Routes.subCategory,
       page: () => SubCategoryScreen(),
@@ -52,7 +48,6 @@ class AppPages {
         final args = Get.arguments ?? {};
         final masterId = args['masterId'] ?? 0;
 
-        // ✅ Tag حسب masterId
         final tag = 'sub_$masterId';
 
         if (!Get.isRegistered<SubCategoryController>(tag: tag)) {
@@ -60,8 +55,6 @@ class AppPages {
         }
       }),
     ),
-
-    /// ITEMS (per masterId + subId)
     GetPage(
       name: Routes.items,
       page: () => ItemScreen(),
@@ -74,7 +67,6 @@ class AppPages {
         final masterId = args['masterId'] ?? 0;
         final subId = args['subCategoryId'];
 
-        // ✅ Tag حسب masterId + subId
         final tag = 'items_${masterId}_${subId ?? "all"}';
 
         if (!Get.isRegistered<ItemController>(tag: tag)) {

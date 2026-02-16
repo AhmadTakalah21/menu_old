@@ -1,4 +1,3 @@
-// SubCategoryScreen.dart
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -30,7 +29,8 @@ class SubCategoryScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: _safeHex(admin?.color, fallback: Colors.amber.shade100),
+        backgroundColor:
+            _safeHex(admin?.color, fallback: Colors.amber.shade100),
         iconTheme: const IconThemeData(
           color: Colors.white,
         ),
@@ -105,7 +105,8 @@ class SubCategoryScreen extends StatelessWidget {
                     );
                   },
                   child: Card(
-                    color: _safeHex(admin?.color, fallback: Colors.amber.shade100),
+                    color:
+                        _safeHex(admin?.color, fallback: Colors.amber.shade100),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                       side: BorderSide(
@@ -122,17 +123,20 @@ class SubCategoryScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(20),
                             child: CachedImageWidget(
                               imageUrl: net,
-                              localPath: local, // ✅ مهم جداً للأوفلاين
+                              localPath: local,
                               fit: BoxFit.cover,
-                              placeholder: const Center(child: CircularProgressIndicator()),
-                              errorWidget: const Icon(Icons.error, color: Colors.red),
+                              placeholder: const Center(
+                                  child: CircularProgressIndicator()),
+                              errorWidget:
+                                  const Icon(Icons.error, color: Colors.red),
                             ),
                           ),
                         ),
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: _safeHex(admin?.color, fallback: Colors.black),
+                            color:
+                                _safeHex(admin?.color, fallback: Colors.black),
                             borderRadius: const BorderRadius.only(
                               bottomLeft: Radius.circular(20),
                               bottomRight: Radius.circular(20),
@@ -146,10 +150,12 @@ class SubCategoryScreen extends StatelessWidget {
                             style: TextStyle(
                               fontSize: isTablet ? 18 : 16,
                               fontWeight: FontWeight.bold,
-                              fontFamily: controller.fontName.value.trim().isNotEmpty
-                                  ? controller.fontName.value
-                                  : 'Roboto',
-                              color: _safeHex(admin?.backgroundColor, fallback: Colors.white),
+                              fontFamily:
+                                  controller.fontName.value.trim().isNotEmpty
+                                      ? controller.fontName.value
+                                      : 'Roboto',
+                              color: _safeHex(admin?.backgroundColor,
+                                  fallback: Colors.white),
                             ),
                           ),
                         ),
@@ -185,8 +191,9 @@ class SubCategoryScreen extends StatelessWidget {
         fit: BoxFit.cover,
         width: double.infinity,
         height: double.infinity,
-        loadingBuilder: (_, child, p) =>
-        p == null ? child : const Center(child: CircularProgressIndicator()),
+        loadingBuilder: (_, child, p) => p == null
+            ? child
+            : const Center(child: CircularProgressIndicator()),
         errorBuilder: (_, __, ___) => Container(color: bgColor),
       );
     }
@@ -203,13 +210,15 @@ class SubCategoryScreen extends StatelessWidget {
           width: 50,
           height: 50,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const Icon(Icons.error, color: Colors.red),
+          errorBuilder: (_, __, ___) =>
+              const Icon(Icons.error, color: Colors.red),
         ),
       );
     }
 
     final logoNet = (admin?.logo ?? '').toString();
-    final fallback = "https://api.menu.sy/storage/Admin/admin/Profile/83544570925am.jpg";
+    final fallback =
+        "https://api.menu.sy/storage/Admin/admin/Profile/83544570925am.jpg";
     final url = logoNet.isNotEmpty ? "$_storageBase$logoNet" : fallback;
 
     return ClipOval(
@@ -218,9 +227,11 @@ class SubCategoryScreen extends StatelessWidget {
         width: 50,
         height: 50,
         fit: BoxFit.cover,
-        loadingBuilder: (_, child, p) =>
-        p == null ? child : const Center(child: CircularProgressIndicator()),
-        errorBuilder: (_, __, ___) => const Icon(Icons.error, color: Colors.red),
+        loadingBuilder: (_, child, p) => p == null
+            ? child
+            : const Center(child: CircularProgressIndicator()),
+        errorBuilder: (_, __, ___) =>
+            const Icon(Icons.error, color: Colors.red),
       ),
     );
   }

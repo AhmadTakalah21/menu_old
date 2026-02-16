@@ -9,11 +9,11 @@ class SubCategoryResponse {
 
   factory SubCategoryResponse.fromJson(Map<String, dynamic> json) {
     return SubCategoryResponse(
-      currentPage: json['current_page'] ?? 1, // قيمة افتراضية إذا كان current_page مفقودًا
+      currentPage: json['current_page'] ?? 1,
       data: (json['data'] as List?)
-          ?.map((item) => SubCategory.fromJson(item))
-          .toList() ??
-          [], // قائمة فارغة إذا كان data null
+              ?.map((item) => SubCategory.fromJson(item))
+              .toList() ??
+          [],
     );
   }
 
@@ -34,7 +34,7 @@ class SubCategory {
   final String imageUrl;
   final int index;
   final int isActive;
-  String localImagePath; // متغير لتخزين المسار المحلي للصورة
+  String localImagePath;
 
   SubCategory({
     required this.id,
@@ -45,20 +45,20 @@ class SubCategory {
     required this.imageUrl,
     required this.index,
     required this.isActive,
-    this.localImagePath = '', // قيمة افتراضية إذا لم تكن الصورة مخزنة محليًا
+    this.localImagePath = '',
   });
 
   factory SubCategory.fromJson(Map<String, dynamic> json) {
     return SubCategory(
-      id: json['id'] ?? 0, // قيمة افتراضية إذا كان id مفقودًا
-      name: json['name'] ?? 'No Name', // قيمة افتراضية للنصوص
+      id: json['id'] ?? 0,
+      name: json['name'] ?? 'No Name',
       name2: json['name2'] ?? '',
       nameAr: json['name_ar'] ?? '',
       nameEn: json['name_en'] ?? '',
-      imageUrl: json['image_url'] ?? '/default_image.jpg', // صورة افتراضية
-      index: json['index'] ?? 0, // قيمة افتراضية
-      isActive: json['is_active'] ?? 0, // قيمة افتراضية
-      localImagePath: '', // سيتم تحديثه لاحقًا عند تخزين الصورة محليًا
+      imageUrl: json['image_url'] ?? '/default_image.jpg',
+      index: json['index'] ?? 0,
+      isActive: json['is_active'] ?? 0,
+      localImagePath: '',
     );
   }
 
@@ -72,7 +72,7 @@ class SubCategory {
       'image_url': imageUrl,
       'index': index,
       'is_active': isActive,
-      'local_image_path': localImagePath, // التأكد من تضمينه عند الحفظ
+      'local_image_path': localImagePath,
     };
   }
 }
